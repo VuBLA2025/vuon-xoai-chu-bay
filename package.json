@@ -1,0 +1,15 @@
+{
+  "name": "vuon-xoai-chu-bay",
+  "version": "1.0.0",
+  "description": "Game Live TikTok Việt tương tác 9:16 - Vườn Xoài Chú Bảy",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "msedge-tts": "^2.1.1",
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.18.0"
+  }
+}

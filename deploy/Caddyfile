@@ -1,0 +1,7 @@
+# Thay ten-mien-cua-ban.com bang domain tro ve VPS Ubuntu
+# Caddy se tu dong cap HTTPS + ho tro WSS (/ws) cho OBS & TikTok LIVE Studio
+
+ten-mien-cua-ban.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:3000
+}
