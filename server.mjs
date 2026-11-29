@@ -314,7 +314,7 @@ async function connectTikTok(rawUsername, rawApiKey = '') {
 
   const conn = new TikTokLiveConnection(cleanUser, {
     processInitialData: false,
-    enableExtendedGiftInfo: true,
+    enableExtendedGiftInfo: false,
     ...(apiKey ? { signApiKey: apiKey } : {})
   });
   tiktokConn = conn;
