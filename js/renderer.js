@@ -20,37 +20,225 @@
     return `rgb(${r}, ${g}, ${bl})`;
   }
 
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   class GardenRenderer {
     constructor() {
-      this.canopyBlobs = [
-        { dx: -68, dy: -82, r: 58, c1: '#15803d', c2: '#22c55e' },
-        { dx: 66, dy: -78, r: 56, c1: '#166534', c2: '#4ade80' },
-        { dx: -95, dy: -32, r: 52, c1: '#14532d', c2: '#22c55e' },
-        { dx: 95, dy: -28, r: 50, c1: '#15803d', c2: '#4ade80' },
-        { dx: 0, dy: -115, r: 64, c1: '#16a34a', c2: '#86efac' },
-        { dx: 0, dy: -56, r: 68, c1: '#15803d', c2: '#4ade80' }
-      ];
+      this.trunkCanvas = this._buildTrunkCache();
       this.canopyCanvas = this._buildCanopyCache();
+    }
+
+    _drawWoodyBranch(g, x1, y1, cx, cy, x2, y2, w1, w2) {
+      const steps = 10;
+      const left = [];
+      const right = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const inv = 1 - t;
+        const x = inv * inv * x1 + 2 * inv * t * cx + t * t * x2;
+        const y = inv * inv * y1 + 2 * inv * t * cy + t * t * y2;
+        const tx = 2 * inv * (cx - x1) + 2 * t * (x2 - cx);
+        const ty = 2 * inv * (cy - y1) + 2 * t * (y2 - cy);
+        const len = Math.hypot(tx, ty) || 1;
+        const nx = -ty / len;
+        const ny = tx / len;
+        const half = (w1 + (w2 - w1) * t) * 0.5;
+        left.push([x + nx * half, y + ny * half]);
+        right.push([x - nx * half, y - ny * half]);
+      }
+
+      const grad = g.createLinearGradient(x1 - w1 * 0.6, y1, x2 + w1 * 0.6, y2);
+      grad.addColorStop(0, '#2e1609');
+      grad.addColorStop(0.55, '#643519');
+      grad.addColorStop(1, '#9c5a2d');
+
+      g.fillStyle = grad;
+      g.strokeStyle = '#241106';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(left[0][0], left[0][1]);
+      for (let i = 1; i < left.length; i++) g.lineTo(left[i][0], left[i][1]);
+      for (let i = right.length - 1; i >= 0; i--) g.lineTo(right[i][0], right[i][1]);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+
+    _buildTrunkCache() {
+      const c = document.createElement('canvas');
+      c.width = 280;
+      c.height = 280;
+      const g = c.getContext('2d');
+      // Anchor root base at (140, 232)
+      g.translate(140, 232);
+
+      // Shaded mossy mound & root soil under trunk
+      const mound = g.createRadialGradient(0, 6, 8, 0, 8, 66);
+      mound.addColorStop(0, 'rgba(20, 32, 16, 0.72)');
+      mound.addColorStop(0.65, 'rgba(34, 62, 26, 0.4)');
+      mound.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = mound;
+      g.beginPath();
+      g.ellipse(0, 8, 66, 20, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Buttress roots gripping the soil
+      this._drawWoodyBranch(g, -6, -12, -26, 0, -48, 10, 18, 4);
+      this._drawWoodyBranch(g, 8, -12, 28, 2, 50, 9, 17, 4);
+      this._drawWoodyBranch(g, -2, -10, -10, 4, -18, 16, 15, 5);
+      this._drawWoodyBranch(g, 4, -10, 14, 5, 22, 15, 14, 5);
+
+      // Main gnarled mango trunk
+      this._drawWoodyBranch(g, 0, 6, -10, -48, -2, -102, 50, 31);
+
+      // Primary & secondary spreading limbs up into the canopy
+      this._drawWoodyBranch(g, -4, -90, -42, -122, -88, -148, 20, 6);
+      this._drawWoodyBranch(g, -42, -118, -56, -144, -68, -172, 11, 3.5);
+      this._drawWoodyBranch(g, 0, -96, -8, -138, -14, -176, 18, 5);
+      this._drawWoodyBranch(g, 4, -92, 44, -124, 92, -144, 19, 6);
+      this._drawWoodyBranch(g, 38, -120, 58, -146, 72, -172, 10, 3.5);
+      this._drawWoodyBranch(g, 2, -98, 22, -134, 34, -166, 13, 4);
+
+      // Bark fissure texture lines
+      g.strokeStyle = 'rgba(32, 14, 5, 0.65)';
+      g.lineWidth = 1.6;
+      g.lineCap = 'round';
+      for (const line of [
+        [-11, -10, -14, -46, -9, -82],
+        [-2, -4, -4, -38, 2, -74],
+        [9, -12, 6, -48, 10, -86],
+        [-22, -102, -48, -124, -74, -140],
+        [18, -104, 48, -124, 76, -136]
+      ]) {
+        g.beginPath();
+        g.moveTo(line[0], line[1]);
+        g.quadraticCurveTo(line[2], line[3], line[4], line[5]);
+        g.stroke();
+      }
+
+      // Subtle grass tufts around the roots
+      g.strokeStyle = '#3f7d2b';
+      g.lineWidth = 2;
+      for (const gx of [-42, -24, -6, 14, 34, 46]) {
+        g.beginPath();
+        g.moveTo(gx, 12);
+        g.lineTo(gx - 3, 2);
+        g.moveTo(gx + 3, 13);
+        g.lineTo(gx + 6, 3);
+        g.stroke();
+      }
+
+      return c;
+    }
+
+    _drawMangoLeaf(g, x, y, angle, len, wid, color, veinColor) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(len * 0.45, -wid, len, 0);
+      g.quadraticCurveTo(len * 0.45, wid, 0, 0);
+      g.closePath();
+      g.fill();
+
+      if (veinColor) {
+        g.strokeStyle = veinColor;
+        g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(2, 0);
+        g.lineTo(len * 0.85, 0);
+        g.stroke();
+      }
+      g.restore();
     }
 
     _buildCanopyCache() {
       const c = document.createElement('canvas');
-      c.width = 320;
-      c.height = 240;
+      c.width = 420;
+      c.height = 320;
       const g = c.getContext('2d');
-      g.translate(160, 190);
-      for (const b of this.canopyBlobs) {
-        const grad = g.createRadialGradient(b.dx - 12, b.dy - 14, 8, b.dx, b.dy, b.r);
-        grad.addColorStop(0, b.c2);
-        grad.addColorStop(1, b.c1);
-        g.fillStyle = grad;
+      // Center of canopy relative to TREE_POS
+      g.translate(210, 210);
+
+      const rand = makeRng(20261129);
+
+      // 1. Irregular deep shadow core foliage clusters (creates rich dark interior depth)
+      const cores = [
+        [-72, -55, 54], [68, -52, 56], [-102, -16, 44], [102, -14, 44],
+        [-34, -92, 56], [36, -90, 56], [0, -118, 52], [0, -48, 66]
+      ];
+      for (const [cx, cy, r] of cores) {
+        const gr = g.createRadialGradient(cx + 8, cy - 10, 6, cx, cy, r);
+        gr.addColorStop(0, '#164f25');
+        gr.addColorStop(1, '#092713');
+        g.fillStyle = gr;
         g.beginPath();
-        g.arc(b.dx, b.dy, b.r, 0, Math.PI * 2);
+        g.arc(cx, cy, r, 0, Math.PI * 2);
         g.fill();
-        g.strokeStyle = 'rgba(20, 83, 45, 0.75)';
-        g.lineWidth = 2;
-        g.stroke();
       }
+
+      // 2. Visible dark interior twig forks inside light gaps
+      this._drawWoodyBranch(g, -18, -28, -55, -52, -92, -62, 10, 3);
+      this._drawWoodyBranch(g, 16, -26, 56, -50, 96, -58, 10, 3);
+      this._drawWoodyBranch(g, 0, -34, -8, -74, -18, -104, 11, 3);
+      this._drawWoodyBranch(g, 6, -34, 24, -72, 40, -102, 10, 3);
+
+      // 3. Radiating mid-layer lanceolate mango leaf rosettes (220 leaves)
+      const midColors = ['#14532d', '#166534', '#15803d', '#1e7a34', '#238636'];
+      for (let i = 0; i < 220; i++) {
+        const a = rand() * Math.PI * 2;
+        const rad = Math.sqrt(rand()) * 116;
+        const lx = Math.cos(a) * rad * 1.15;
+        const ly = -64 + Math.sin(a) * rad * 0.68;
+        const leafAngle = a + (rand() - 0.5) * 0.9 + (ly > -35 ? 0.55 : 0);
+        const len = 18 + rand() * 14;
+        const wid = 4.2 + rand() * 2.2;
+        const col = midColors[Math.floor(rand() * midColors.length)];
+        this._drawMangoLeaf(g, lx, ly, leafAngle, len, wid, col, 'rgba(134, 239, 172, 0.22)');
+      }
+
+      // 4. Drooping outer mango fronds along the lower/side silhouette (95 leaves)
+      const edgeColors = ['#15803d', '#16a34a', '#228b3b', '#2e9e40'];
+      for (let i = 0; i < 95; i++) {
+        const a = (i / 95) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+        const rx = 122 + (rand() - 0.5) * 26;
+        const ry = 68 + (rand() - 0.5) * 16;
+        const lx = Math.cos(a) * rx;
+        const ly = -62 + Math.sin(a) * ry;
+        // Outer mango leaves droop downward naturally under gravity
+        const droop = Math.atan2(Math.sin(a) * 0.8 + 0.55, Math.cos(a));
+        const len = 20 + rand() * 12;
+        const wid = 4.5 + rand() * 1.8;
+        const col = edgeColors[Math.floor(rand() * edgeColors.length)];
+        this._drawMangoLeaf(g, lx, ly, droop, len, wid, col, 'rgba(187, 247, 208, 0.28)');
+      }
+
+      // 5. Golden-hour sunlit top & right-side crown (115 sunlit leaves matching setting sun at x=435)
+      const sunColors = ['#3b9c33', '#57b83a', '#74cb42', '#97db54', '#b5e550'];
+      for (let i = 0; i < 115; i++) {
+        const a = -Math.PI * 0.95 + rand() * Math.PI * 1.15;
+        const rad = 18 + Math.sqrt(rand()) * 102;
+        const lx = 16 + Math.cos(a) * rad * 1.05;
+        const ly = -82 + Math.sin(a) * rad * 0.58;
+        const leafAngle = a + (rand() - 0.5) * 0.8;
+        const len = 17 + rand() * 11;
+        const wid = 4 + rand() * 1.8;
+        const bias = Math.min(sunColors.length - 1, Math.floor(((lx + 90) / 220) * sunColors.length));
+        const col = sunColors[Math.max(0, bias)];
+        this._drawMangoLeaf(g, lx, ly, leafAngle, len, wid, col, 'rgba(254, 240, 138, 0.32)');
+      }
+
       return c;
     }
 
@@ -83,12 +271,7 @@
 
       this._drawTreeCanopyAndMangoes(ctx, world);
 
-      // Speech bubbles always crisp on top of canopy
-      for (const k of world.kids) {
-        if (k.bubbleTimer > 0 && k.bubbleText) {
-          this._drawSpeechBubble(ctx, k.x, k.y - (k.vipTier >= 3 ? 52 : 44), k.bubbleText);
-        }
-      }
+      // Show Chu Bay's comic shout bubble (viewer chat bubbles disabled for clean view)
       if (world.chuBay.bubbleTimer > 0 && world.chuBay.bubbleText) {
         this._drawSpeechBubble(ctx, world.chuBay.x, world.chuBay.y - 54, world.chuBay.bubbleText, '#fee2e2', '#991b1b');
       }
@@ -344,30 +527,58 @@
     _drawTreeTrunk(ctx, world) {
       ctx.save();
       ctx.translate(TREE_POS.x + world.treeShakeX * 0.35, TREE_POS.y + 42);
-      ctx.rotate(world.treeShakeAngle * 0.45);
+      ctx.rotate(world.treeShakeAngle * 0.4);
+      ctx.drawImage(this.trunkCanvas, -140, -232);
+      ctx.restore();
+    }
 
-      // Trunk body
-      ctx.fillStyle = '#78350f';
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 2.5;
+    _drawMangoFruit(ctx, ripe, golden, scale = 1) {
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // Curved woody pedicel stem
+      ctx.strokeStyle = '#5c3219';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-26, 4);
-      ctx.quadraticCurveTo(-18, -34, -22, -88);
-      ctx.lineTo(22, -88);
-      ctx.quadraticCurveTo(18, -34, 28, 4);
+      ctx.moveTo(0, -12);
+      ctx.quadraticCurveTo(1.5, -9, 0.5, -6.5);
+      ctx.stroke();
+
+      // True Vietnamese mango S-curve kidney silhouette
+      const grad = ctx.createLinearGradient(-5, -7, 7, 10);
+      if (golden) {
+        grad.addColorStop(0, '#fef9c3');
+        grad.addColorStop(0.5, '#fde047');
+        grad.addColorStop(1, '#d97706');
+      } else if (ripe) {
+        grad.addColorStop(0, '#fde047');
+        grad.addColorStop(0.55, '#f59e0b');
+        grad.addColorStop(1, '#ea580c');
+      } else {
+        grad.addColorStop(0, '#bef264');
+        grad.addColorStop(0.5, '#65a30d');
+        grad.addColorStop(1, '#365314');
+      }
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = golden ? '#b45309' : (ripe ? '#9a3412' : '#1a2e05');
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0.5, -7.5);
+      ctx.bezierCurveTo(7.5, -7.5, 9.5, -0.5, 6, 5.5);
+      ctx.bezierCurveTo(3.5, 9.5, -1, 11.5, -3.5, 9.5);
+      ctx.bezierCurveTo(-5.5, 8, -4.5, 4.5, -6.5, 0.5);
+      ctx.bezierCurveTo(-8.5, -4, -4.5, -7.5, 0.5, -7.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Bark lines
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 2;
+      // Crisp glossy highlight on upper cheek
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
       ctx.beginPath();
-      ctx.moveTo(-7, -8);
-      ctx.quadraticCurveTo(-4, -40, -8, -72);
-      ctx.moveTo(8, -14);
-      ctx.quadraticCurveTo(5, -45, 9, -76);
-      ctx.stroke();
+      ctx.ellipse(-2.2, -2.8, 1.8, 3.2, -0.35, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }
@@ -377,49 +588,27 @@
       ctx.translate(TREE_POS.x + world.treeShakeX, TREE_POS.y);
       ctx.rotate(world.treeShakeAngle);
 
-      // Cached canopy foliage layers
-      ctx.drawImage(this.canopyCanvas, -160, -190);
+      // Cached realistic multi-layered mango canopy
+      ctx.drawImage(this.canopyCanvas, -210, -210);
 
-      // Hanging mangoes on canopy
+      // Hanging mangoes nestled inside canopy
       for (const m of world.treeMangoes) {
-        const sway = Math.sin(world.elapsed * 3 + m.phase) * 0.14;
+        const sway = Math.sin(world.elapsed * 3 + m.phase) * 0.12;
         ctx.save();
         ctx.translate(m.dx, m.dy);
         ctx.rotate(sway);
 
         if (m.golden) {
-          const glow = ctx.createRadialGradient(0, 6, 2, 0, 6, 24);
+          const glow = ctx.createRadialGradient(0, 2, 2, 0, 2, 24);
           glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
           glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(0, 6, 24, 0, Math.PI * 2);
+          ctx.arc(0, 2, 24, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Stem
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(0, 0);
-        ctx.stroke();
-
-        // Mango shape
-        ctx.fillStyle = m.golden ? '#fef08a' : (m.ripe ? '#fbbf24' : '#84cc16');
-        ctx.strokeStyle = m.golden ? '#d97706' : '#713f12';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.ellipse(0, 7, m.golden ? 8.5 : 6.5, m.golden ? 11 : 8.5, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Glossy highlight
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.beginPath();
-        ctx.ellipse(-2, 4, 2, 3.5, 0.25, 0, Math.PI * 2);
-        ctx.fill();
-
+        this._drawMangoFruit(ctx, m.ripe, m.golden, m.golden ? 1.25 : 0.95);
         ctx.restore();
       }
 
@@ -431,10 +620,9 @@
         ctx.save();
         ctx.translate(m.x, m.y);
 
-        // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(0, 8, 7, 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 7, 8, 3, 0, 0, Math.PI * 2);
         ctx.fill();
 
         if (m.golden) {
@@ -448,19 +636,8 @@
           ctx.fill();
         }
 
-        ctx.rotate(m.rot || 0.3);
-        ctx.fillStyle = m.golden ? '#fef08a' : (m.ripe ? '#fbbf24' : '#a3e635');
-        ctx.strokeStyle = m.golden ? '#b45309' : '#3f6212';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, m.golden ? 9 : 6.5, m.golden ? 11.5 : 8.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.beginPath();
-        ctx.ellipse(-2.5, -2.5, 2, 3.5, 0.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.rotate(m.rot || 0.45);
+        this._drawMangoFruit(ctx, m.ripe, m.golden, m.golden ? 1.2 : 0.95);
 
         ctx.restore();
       }

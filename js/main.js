@@ -158,6 +158,7 @@
     });
 
     function pushFeed({ user, color, message, isGift }) {
+      if (!elFeed) return;
       const li = document.createElement('li');
       li.className = isGift ? 'feed-item is-gift' : 'feed-item';
 
@@ -214,7 +215,7 @@
       }
 
       if (snap.top3.length === 0) {
-        elMvpList.innerHTML = '<li class="mvp-empty">Comment bất kỳ để nhảy vào vườn!</li>';
+        elMvpList.innerHTML = '<li class="mvp-empty">Thả tim &amp; tặng quà để nhảy vào vườn!</li>';
       } else {
         elMvpList.innerHTML = '';
         snap.top3.forEach((m, rankIdx) => {

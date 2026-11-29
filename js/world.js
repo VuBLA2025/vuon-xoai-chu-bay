@@ -136,10 +136,10 @@
     _fillTreeMangoes(targetCount) {
       while (this.treeMangoes.length < targetCount) {
         const angle = Math.random() * Math.PI * 2;
-        const dist = Math.random() * 105;
+        const radius = 0.25 + Math.random() * 0.72;
         this.treeMangoes.push({
-          dx: Math.cos(angle) * dist,
-          dy: -65 + Math.sin(angle) * 52,
+          dx: Math.cos(angle) * 104 * radius,
+          dy: -68 + Math.sin(angle) * 48 * radius,
           phase: Math.random() * Math.PI * 2,
           ripe: Math.random() < 0.72,
           golden: false

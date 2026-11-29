@@ -7,15 +7,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=2">
-  <script defer src="js/config.js?v=2"></script>
-  <script defer src="js/audio.js?v=2"></script>
-  <script defer src="js/voice.js?v=2"></script>
-  <script defer src="js/particles.js?v=2"></script>
-  <script defer src="js/renderer.js?v=2"></script>
-  <script defer src="js/world.js?v=2"></script>
-  <script defer src="js/bridge.js?v=2"></script>
-  <script defer src="js/main.js?v=2"></script>
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <script defer src="js/config.js?v=3"></script>
+  <script defer src="js/audio.js?v=3"></script>
+  <script defer src="js/voice.js?v=3"></script>
+  <script defer src="js/particles.js?v=3"></script>
+  <script defer src="js/renderer.js?v=3"></script>
+  <script defer src="js/world.js?v=3"></script>
+  <script defer src="js/bridge.js?v=3"></script>
+  <script defer src="js/main.js?v=3"></script>
 </head>
 <body>
   <div class="workspace">
@@ -66,10 +66,80 @@
         <section id="mvp-board" class="mvp-board" aria-label="Bảng xếp hạng Trùm Hái Xoài">
           <div class="mvp-header">👑 TRÙM HÁI XOÀI</div>
           <ol id="mvp-list" class="mvp-list">
-            <li class="mvp-empty">Comment bất kỳ để nhảy vào vườn!</li>
+            <li class="mvp-empty">Thả tim &amp; tặng quà để nhảy vào vườn!</li>
           </ol>
         </section>
       </header>
+
+      <!-- Gift Rails Flanking the Mango Tree -->
+      <aside class="gift-rail gift-rail-left" aria-label="Bảng quà bên trái">
+        <div class="rail-card">
+          <span class="rail-ico">🌹</span>
+          <div class="rail-info">
+            <span class="rail-coins">1 xu</span>
+            <span class="rail-name">Dép Khóa</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🎵</span>
+          <div class="rail-info">
+            <span class="rail-coins">5 xu</span>
+            <span class="rail-name">Nón VIP</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🍭</span>
+          <div class="rail-info">
+            <span class="rail-coins">10 xu</span>
+            <span class="rail-name">5 Vỏ Chuối</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🧴</span>
+          <div class="rail-info">
+            <span class="rail-coins">20 xu</span>
+            <span class="rail-name">Gió Lốc</span>
+          </div>
+        </div>
+        <div class="rail-card is-hot">
+          <span class="rail-ico">🧋</span>
+          <div class="rail-info">
+            <span class="rail-coins">30 xu</span>
+            <span class="rail-name">Chó Top 1</span>
+          </div>
+        </div>
+      </aside>
+
+      <aside class="gift-rail gift-rail-right" aria-label="Bảng quà bên phải">
+        <div class="rail-card is-hot">
+          <span class="rail-ico">💐</span>
+          <div class="rail-info">
+            <span class="rail-coins">50 xu</span>
+            <span class="rail-name">Khổng Lồ</span>
+          </div>
+        </div>
+        <div class="rail-card is-hot">
+          <span class="rail-ico">🏮</span>
+          <div class="rail-info">
+            <span class="rail-coins">100 xu</span>
+            <span class="rail-name">3 Chó Mực</span>
+          </div>
+        </div>
+        <div class="rail-card is-ult">
+          <span class="rail-ico">🏍️</span>
+          <div class="rail-info">
+            <span class="rail-coins">200 xu</span>
+            <span class="rail-name">Mưa Dép</span>
+          </div>
+        </div>
+        <div class="rail-card is-ult">
+          <span class="rail-ico">🐉</span>
+          <div class="rail-info">
+            <span class="rail-coins">500 xu</span>
+            <span class="rail-name">Mua Vườn</span>
+          </div>
+        </div>
+      </aside>
 
       <!-- Live Voice Subtitle Ticker -->
       <div id="voice-caption" class="voice-caption" hidden aria-live="polite">
@@ -83,31 +153,6 @@
         <div id="ult-main-text" class="ult-main-text">🐉 MUA ĐỨT VƯỜN XOÀI!</div>
         <div id="ult-sub-text" class="ult-sub-text">@viewer bao cả vườn, Chú Bảy mời hái tự nhiên!</div>
       </div>
-
-      <!-- Bottom HUD: Event Feed & Viewer Commands -->
-      <footer class="stage-hud-bottom">
-        <ul id="event-feed" class="event-feed" aria-label="Diễn biến trong vườn"></ul>
-
-        <div class="cta-panel">
-          <div class="cta-commands">
-            <span>💬 Gõ: <strong>NÉM</strong> (hái)</span>
-            <span>• <strong>GẠT</strong> (troll)</span>
-            <span>• <strong>CHẠY</strong> (cất xoài)</span>
-            <span>• <strong>LA</strong> (gọi Chú Bảy)</span>
-          </div>
-          <div class="gift-legend">
-            <span class="gift-pill"><span class="g-ico">🌹</span>1đ Dép Khóa</span>
-            <span class="gift-pill"><span class="g-ico">🎵</span>5đ Nón VIP</span>
-            <span class="gift-pill"><span class="g-ico">🍭</span>10đ Vỏ Chuối</span>
-            <span class="gift-pill"><span class="g-ico">🧴</span>20đ Gió Lốc</span>
-            <span class="gift-pill"><span class="g-ico">🧋</span>30đ Chó Top1</span>
-            <span class="gift-pill"><span class="g-ico">💐</span>50đ Khổng Lồ</span>
-            <span class="gift-pill"><span class="g-ico">🏮</span>100đ 3 Chó</span>
-            <span class="gift-pill gift-ult"><span class="g-ico">🏍️</span>200đ Mưa Dép</span>
-            <span class="gift-pill gift-ult"><span class="g-ico">🐉</span>500đ Mua Vườn</span>
-          </div>
-        </div>
-      </footer>
 
       <!-- Victory Overlay -->
       <section id="victory-overlay" class="victory-overlay" hidden aria-live="polite">

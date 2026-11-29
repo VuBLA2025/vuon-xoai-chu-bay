@@ -466,140 +466,74 @@ select:focus-visible {
   color: var(--gold-bright);
 }
 
-/* Bottom HUD */
-.stage-hud-bottom {
+/* Flanking Gift Rails along left & right of the Mango Tree */
+.gift-rail {
   position: absolute;
-  inset: auto 10px 10px 10px;
+  top: 29%;
+  z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  width: 84px;
   pointer-events: none;
 }
 
-.event-feed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.gift-rail-left {
+  left: 7px;
+}
+
+.gift-rail-right {
+  right: 7px;
+  top: 31%;
+}
+
+.rail-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
-  max-height: 112px;
-  overflow: hidden;
-}
-
-.feed-item {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 94%;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgb(16 11 28 / 0.88);
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 11px;
+  background: rgb(14 10 26 / 0.78);
   border: 1px solid rgb(255 255 255 / 0.14);
-  font-size: 11px;
-  font-weight: 600;
-  color: #f8fafc;
-  opacity: 1;
-  translate: 0 0;
-  transition:
-    display,
-    opacity ease-out,
-    translate ease-out;
-  transition-duration: 0.26s;
-  transition-behavior: allow-discrete;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
 }
 
-@starting-style {
-  .feed-item {
-    opacity: 0;
-    translate: -16px 8px;
-  }
+.rail-card.is-hot {
+  background: rgb(52 22 14 / 0.84);
+  border-color: rgb(249 115 22 / 0.55);
 }
 
-.feed-item:where([hidden], [data-closing]) {
-  opacity: 0;
-  translate: -12px -6px;
+.rail-card.is-ult {
+  background: linear-gradient(135deg, rgb(66 32 10 / 0.9), rgb(44 16 48 / 0.9));
+  border-color: rgb(251 191 36 / 0.7);
 }
 
-.feed-item[hidden] {
-  display: none;
-}
-
-.feed-item.is-gift {
-  border-color: rgb(251 191 36 / 0.55);
-  background: rgb(50 24 12 / 0.88);
-}
-
-.feed-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.rail-ico {
+  font-size: 16px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
-.feed-user {
-  font-weight: 800;
+.rail-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.rail-coins {
+  font-size: 9px;
+  font-weight: 900;
   color: var(--gold-bright);
 }
 
-.feed-msg {
+.rail-name {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #f1f5f9;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.cta-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 7px 9px;
-  border-radius: 14px;
-  background: rgb(14 10 26 / 0.86);
-  border: 1px solid var(--border-gold);
-  backdrop-filter: blur(8px);
-}
-
-.cta-commands {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #f1f5f9;
-}
-
-.cta-commands strong {
-  color: var(--gold-bright);
-}
-
-.gift-legend {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-}
-
-.gift-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 2.5px 3px;
-  border-radius: 7px;
-  background: rgb(255 255 255 / 0.07);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  font-size: 8.5px;
-  font-weight: 700;
-  color: #e2e8f0;
-  white-space: nowrap;
-}
-
-.gift-pill.gift-ult {
-  background: rgb(251 191 36 / 0.18);
-  border-color: rgb(251 191 36 / 0.5);
-  color: var(--gold-bright);
 }
 
 /* Victory Overlay */
