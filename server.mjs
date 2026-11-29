@@ -339,7 +339,10 @@ const server = http.createServer(async (req, res) => {
     if (!stat.isFile()) throw new Error('Not a file');
     const data = await fs.readFile(fullPath);
     const ext = path.extname(fullPath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-cache, must-revalidate'
+    });
     res.end(data);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
