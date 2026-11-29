@@ -319,30 +319,53 @@ async function connectTikTok(rawUsername, rawApiKey = '') {
   });
   tiktokConn = conn;
 
+  const extractUser = (d) =>
+    d?.user?.uniqueId || d?.uniqueId || d?.user?.nickname || d?.nickname || 'khach';
+
+  const normalizeEvent = (d) => ({
+    uniqueId: extractUser(d),
+    nickname: d?.user?.nickname || d?.nickname || extractUser(d),
+    comment: d?.comment ?? d?.content ?? d?.text ?? '',
+    likeCount: Number(d?.likeCount || d?.count || 5),
+    giftName: d?.giftDetails?.giftName || d?.giftName || d?.extendedGiftInfo?.name || '',
+    diamondCount: Number(d?.giftDetails?.diamondCount ?? d?.diamondCount ?? d?.extendedGiftInfo?.diamond_count ?? 1),
+    repeatCount: Number(d?.repeatCount || d?.comboCount || d?.count || 1),
+    giftType: d?.giftType ?? 0,
+    repeatEnd: d?.repeatEnd
+  });
+
   conn.on(WebcastEvent.CHAT, (data) => {
-    broadcastWs('chat', data);
-    pushLog('CHAT', `@${data?.uniqueId || 'khach'}: ${data?.comment || ''}`);
+    const norm = normalizeEvent(data);
+    broadcastWs('chat', norm);
+    pushLog('CHAT', `@${norm.uniqueId}: ${norm.comment}`);
   });
   conn.on(WebcastEvent.LIKE, (data) => {
-    liveStats.totalLikes += Number(data?.likeCount || 1);
-    broadcastWs('like', data);
+    const norm = normalizeEvent(data);
+    liveStats.totalLikes += norm.likeCount;
+    broadcastWs('like', norm);
     broadcastWs('stats', { ...liveStats });
   });
   conn.on(WebcastEvent.GIFT, (data) => {
-    broadcastWs('gift', data);
-    if (data?.giftType !== 1 || data?.repeatEnd !== false) {
-      pushLog('QUÀ', `@${data?.uniqueId || 'khach'} tặng ${data?.giftName || 'quà'} x${data?.repeatCount || 1}`);
+    const norm = normalizeEvent(data);
+    broadcastWs('gift', norm);
+    if (norm.giftType !== 1 || norm.repeatEnd !== false) {
+      pushLog('QUÀ', `@${norm.uniqueId} tặng ${norm.giftName || 'quà'} (${norm.diamondCount} xu) x${norm.repeatCount}`);
     }
   });
   conn.on(WebcastEvent.FOLLOW, (data) => {
-    broadcastWs('follow', data);
-    pushLog('FOLLOW', `@${data?.uniqueId || 'khach'} đã follow kênh`);
+    const norm = normalizeEvent(data);
+    broadcastWs('follow', norm);
+    pushLog('FOLLOW', `@${norm.uniqueId} đã follow kênh`);
   });
   conn.on(WebcastEvent.SHARE, (data) => {
-    broadcastWs('share', data);
-    pushLog('SHARE', `@${data?.uniqueId || 'khach'} đã chia sẻ LIVE`);
+    const norm = normalizeEvent(data);
+    broadcastWs('share', norm);
+    pushLog('SHARE', `@${norm.uniqueId} đã chia sẻ LIVE`);
   });
-  conn.on(WebcastEvent.MEMBER, (data) => broadcastWs('member', data));
+  conn.on(WebcastEvent.MEMBER, (data) => {
+    const norm = normalizeEvent(data);
+    broadcastWs('member', norm);
+  });
   conn.on(WebcastEvent.STREAM_END, () => {
     tiktokState.connected = false;
     tiktokState.lastError = 'Phien LIVE da ket thuc';

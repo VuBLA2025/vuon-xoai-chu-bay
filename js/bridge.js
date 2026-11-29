@@ -115,11 +115,18 @@
         return;
       }
 
-      const rawUser = data.uniqueId || data.nickname || data.user || data.username || 'Khách';
-      const user = rawUser.startsWith('@') ? rawUser : `@${rawUser}`;
+      const rawUser =
+        data.user?.uniqueId ||
+        data.uniqueId ||
+        data.user?.nickname ||
+        data.nickname ||
+        data.user ||
+        data.username ||
+        'Khách';
+      const user = String(rawUser).startsWith('@') ? String(rawUser) : `@${rawUser}`;
 
       if (eventName === 'chat' || eventName === 'comment') {
-        const text = data.comment || data.text || data.message || '';
+        const text = data.comment ?? data.content ?? data.text ?? data.message ?? '';
         this.world.handleChat(user, text);
         return;
       }
@@ -142,10 +149,10 @@
 
       if (eventName === 'gift') {
         if (data.giftType === 1 && data.repeatEnd === false) return;
-        const giftName = data.giftName || data.name || data.gift || '';
-        const coins = data.diamondCount || data.coins || 1;
-        const repeat = Number(data.repeatCount || data.count || 1);
-        const giftKey = this.resolveGiftKey(giftName, coins);
+        const giftName = data.giftDetails?.giftName || data.giftName || data.name || data.gift || '';
+        const coins = Number(data.giftDetails?.diamondCount ?? data.diamondCount ?? data.coins ?? 1);
+        const repeat = Number(data.repeatCount || data.comboCount || data.count || 1);
+        const giftKey = this.resolveGiftKey(giftName, coins * repeat);
         this.world.handleGift(user, giftKey, repeat);
       }
     }
