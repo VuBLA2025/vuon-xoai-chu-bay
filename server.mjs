@@ -58,6 +58,7 @@ const tiktokState = {
 
 const stageConfig = {
   demoEnabled: true,
+  botCount: 8,
   demoIntensity: 2,
   maxKids: 45,
   roundDuration: 180,
@@ -93,6 +94,9 @@ function pushLog(tag, text) {
 function updateStageConfig(patch) {
   if (!patch || typeof patch !== 'object') return stageConfig;
   if (typeof patch.demoEnabled === 'boolean') stageConfig.demoEnabled = patch.demoEnabled;
+  if (patch.botCount !== undefined) {
+    stageConfig.botCount = Math.max(1, Math.min(30, Math.round(Number(patch.botCount) || 8)));
+  }
   if (patch.demoIntensity !== undefined) {
     stageConfig.demoIntensity = Math.max(1, Math.min(3, Number(patch.demoIntensity) || 2));
   }

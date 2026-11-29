@@ -188,6 +188,7 @@
 
     function applyStageConfig(cfg) {
       if (!cfg) return;
+      if (cfg.botCount !== undefined) bridge.setBotCount(cfg.botCount);
       if (typeof cfg.demoEnabled === 'boolean') bridge.setDemoEnabled(cfg.demoEnabled);
       if (cfg.demoIntensity !== undefined) bridge.setDemoIntensity(cfg.demoIntensity);
       world.setConfig({
@@ -247,12 +248,23 @@
       }
     });
 
-    // Load initial config from server REST in case WS takes a moment
+    // Load initial config before starting demo so botCount=1 is respected from frame 1
+    let demoBooted = false;
+    const bootDemoOnce = () => {
+      if (demoBooted) return;
+      demoBooted = true;
+      bridge.startDemo();
+    };
+
     if (global.location?.protocol !== 'file:') {
       fetch('/api/config')
         .then((r) => (r.ok ? r.json() : null))
         .then((cfg) => { if (cfg) applyStageConfig(cfg); })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(bootDemoOnce);
+      global.setTimeout(bootDemoOnce, 600);
+    } else {
+      bootDemoOnce();
     }
 
     const defaultWs = bridge.getDefaultServerWsUrl();
@@ -333,7 +345,6 @@
 
     syncHud(world.getSnapshot());
     world.start();
-    bridge.startDemo();
   }
 
   document.addEventListener('DOMContentLoaded', bootstrap);

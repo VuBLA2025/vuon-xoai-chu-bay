@@ -13,6 +13,7 @@
     const elObsPreview = document.getElementById('obsUrlPreview');
 
     const elBtnBot = document.getElementById('btnBotToggle');
+    const elBotCount = document.getElementById('botCount');
     const elMaxKids = document.getElementById('maxKids');
     const elDemoIntensity = document.getElementById('demoIntensity');
 
@@ -59,6 +60,7 @@
       const botOn = Boolean(cfg.demoEnabled);
       elBtnBot.classList.toggle('is-on', botOn);
       elBtnBot.textContent = botOn ? 'Đang bật' : 'Đã tắt';
+      elBotCount.value = String(cfg.botCount || 8);
       elMaxKids.value = String(cfg.maxKids || 45);
       elDemoIntensity.value = String(cfg.demoIntensity || 2);
 
@@ -179,6 +181,11 @@
 
     // 2. Demo Bot controls
     elBtnBot.addEventListener('click', () => patchConfig({ demoEnabled: !currentConfig.demoEnabled }));
+    elBotCount.addEventListener('change', () => {
+      const val = Math.max(1, Math.min(30, Math.round(Number(elBotCount.value) || 1)));
+      elBotCount.value = String(val);
+      patchConfig({ botCount: val });
+    });
     elMaxKids.addEventListener('change', () => patchConfig({ maxKids: Number(elMaxKids.value) || 45 }));
     elDemoIntensity.addEventListener('change', () => patchConfig({ demoIntensity: Number(elDemoIntensity.value) || 2 }));
 

@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=5">
-  <script defer src="js/admin.js?v=5"></script>
+  <link rel="stylesheet" href="css/admin.css?v=6">
+  <script defer src="js/admin.js?v=6"></script>
 </head>
 <body>
   <div class="wrap">
@@ -78,8 +78,8 @@
 
       <div class="grid2">
         <label class="field">
-          <span>Số người tối đa trên sân</span>
-          <input id="maxKids" type="number" min="15" max="80" step="5" value="45">
+          <span>Số lượng bot (1 – 30)</span>
+          <input id="botCount" type="number" min="1" max="30" step="1" value="8">
         </label>
         <label class="field">
           <span>Nhịp tương tác</span>
@@ -183,14 +183,20 @@
       </div>
 
       <div class="grid2">
-        <label class="field">
-          <span>Thời lượng mỗi lượt chơi</span>
-          <select id="roundDuration">
-            <option value="120">120 giây (Siêu tốc)</option>
-            <option value="180" selected>180 giây (Tiêu chuẩn)</option>
-            <option value="300">300 giây (Kịch tính)</option>
-          </select>
-        </label>
+        <div class="stack">
+          <label class="field">
+            <span>Thời lượng mỗi lượt chơi</span>
+            <select id="roundDuration">
+              <option value="120">120 giây (Siêu tốc)</option>
+              <option value="180" selected>180 giây (Tiêu chuẩn)</option>
+              <option value="300">300 giây (Kịch tính)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Số người tối đa trên sân</span>
+            <input id="maxKids" type="number" min="15" max="80" step="5" value="45">
+          </label>
+        </div>
 
         <div class="checks-col">
           <label class="check-item">

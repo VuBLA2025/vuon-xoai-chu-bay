@@ -27,7 +27,9 @@
       this.commandCb = null;
 
       this.demoEnabled = true;
+      this.botCount = 8;
       this.demoIntensity = 2; // 1 | 2 | 3
+      this.demoStarted = false;
       this.demoTimer = null;
       this.demoTick = 0;
     }
@@ -236,6 +238,41 @@
       return res.json();
     }
 
+    _getBotPool() {
+      const pool = [];
+      for (let i = 0; i < this.botCount; i++) {
+        pool.push(i < DEMO_USERS.length ? DEMO_USERS[i] : `@bot_xoai_${i + 1}`);
+      }
+      return pool;
+    }
+
+    _isDemoBotName(name) {
+      return DEMO_USERS.includes(name) || /^@bot_xoai_\d+$/.test(name);
+    }
+
+    setBotCount(count) {
+      const next = Math.max(1, Math.min(30, Math.round(Number(count) || 8)));
+      this.botCount = next;
+      const allowed = new Set(this._getBotPool());
+
+      // Remove excess demo bots if count was lowered (never remove real TikTok viewers)
+      for (let i = this.world.kids.length - 1; i >= 0; i--) {
+        const k = this.world.kids[i];
+        if (this._isDemoBotName(k.name) && !allowed.has(k.name)) {
+          this.world.kids.splice(i, 1);
+          this.world.kidByName.delete(k.name);
+        }
+      }
+
+      if (this.demoStarted && this.demoEnabled && !this.world.paused) {
+        for (const botName of allowed) {
+          if (!this.world.kidByName.has(botName)) {
+            this.world.handleChat(botName, 'Vào vườn hái xoài nè!');
+          }
+        }
+      }
+    }
+
     setDemoEnabled(enabled) {
       this.demoEnabled = Boolean(enabled);
       if (this.demoEnabled) {
@@ -251,11 +288,11 @@
     }
 
     startDemo() {
-      // Seed 10 playful kids right away so the garden looks bustling at first glance
-      const starters = DEMO_USERS.slice(0, 10);
+      this.demoStarted = true;
+      const starters = this._getBotPool();
       starters.forEach((u, idx) => {
         global.setTimeout(() => {
-          if (this.demoEnabled && !this.world.paused) {
+          if (this.demoEnabled && !this.world.paused && idx < this.botCount) {
             const line = DEMO_CHATS.banter[idx % DEMO_CHATS.banter.length];
             this.world.handleChat(u, line);
           }
@@ -283,7 +320,8 @@
       if (!this.demoEnabled || this.world.paused || this.world.roundOver) return;
       this.demoTick++;
 
-      const user = DEMO_USERS[Math.floor(Math.random() * DEMO_USERS.length)];
+      const pool = this._getBotPool();
+      const user = pool[Math.floor(Math.random() * pool.length)];
       const roll = Math.random();
 
       if (this.demoTick % 36 === 0) {
