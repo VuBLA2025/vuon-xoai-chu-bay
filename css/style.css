@@ -352,6 +352,11 @@ select:focus-visible {
   font-size: 10px;
 }
 
+.gift-rail[hidden],
+.mvp-board[hidden] {
+  display: none;
+}
+
 /* Live Voice Subtitle Caption */
 .voice-caption {
   position: absolute;

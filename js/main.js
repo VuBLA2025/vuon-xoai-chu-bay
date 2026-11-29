@@ -4,9 +4,6 @@
   const LiveArena = (global.LiveArena = global.LiveArena || {});
   const { DEFAULTS } = LiveArena.Config;
 
-  const STORAGE_KEY = 'vuon_xoai_settings_v1';
-
-  // Probe discrete display transition support (Firefox 129+ parses allow-discrete without transitioning display)
   let cachedDisplaySupport;
   function canTransitionDisplay() {
     if (cachedDisplaySupport !== undefined) return cachedDisplaySupport;
@@ -51,11 +48,6 @@
     }
   }
 
-  async function removeFeedElement(el) {
-    await hideElement(el);
-    el.remove();
-  }
-
   function formatTimer(seconds) {
     const s = Math.max(0, Math.floor(seconds));
     const m = Math.floor(s / 60);
@@ -63,55 +55,9 @@
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
 
-  function loadStored() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    } catch {
-      return {};
-    }
-  }
-
-  function saveStored(patch) {
-    try {
-      const current = loadStored();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
-    } catch {
-      // Ignore quota errors
-    }
-  }
-
-  function setupDialogPolyfills(dialog) {
-    if (!('commandForElement' in HTMLButtonElement.prototype)) {
-      for (const btn of document.querySelectorAll('[command="show-modal"][commandfor]')) {
-        btn.addEventListener('click', () => {
-          const target = document.getElementById(btn.getAttribute('commandfor'));
-          if (target && typeof target.showModal === 'function' && !target.open) {
-            target.showModal();
-          }
-        });
-      }
-    }
-
-    if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
-      const isOutside = (e) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
-      dialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutside(e)) dialog.close();
-      });
-    }
-
-    dialog?.addEventListener('close', () => {
-      dialog.returnValue = '';
-    });
-  }
-
   function bootstrap() {
-    const stored = loadStored();
     const canvas = document.getElementById('game-canvas');
+    if (!canvas) return;
 
     const elTimer = document.getElementById('match-timer');
     const elFeverBadge = document.getElementById('fever-badge');
@@ -122,8 +68,8 @@
     const elChuBayState = document.getElementById('chu-bay-state');
     const elStatPlayers = document.getElementById('stat-players');
     const elStatMangoes = document.getElementById('stat-mangoes');
+    const elMvpBoard = document.getElementById('mvp-board');
     const elMvpList = document.getElementById('mvp-list');
-    const elFeed = document.getElementById('event-feed');
 
     const elVoiceCaption = document.getElementById('voice-caption');
     const elVoiceCaptionText = document.getElementById('voice-caption-text');
@@ -137,18 +83,12 @@
     const elVicPodium = document.getElementById('victory-podium');
     const elVicCountdown = document.getElementById('victory-countdown');
 
-    const elWsPill = document.getElementById('ws-status-pill');
-    const elWsText = document.getElementById('ws-status-text');
-    const elDialogWsState = document.getElementById('dialog-ws-state');
-    const elTikTokMsg = document.getElementById('tiktok-live-msg');
-    const elSettingsDialog = document.getElementById('settings-dialog');
-
-    setupDialogPolyfills(elSettingsDialog);
-
     let ultHideTimer = null;
+    let allowCaption = true;
 
     LiveArena.Voice.setHandlers({
       onCaption: (text) => {
+        if (!allowCaption) return;
         elVoiceCaptionText.textContent = text;
         showElement(elVoiceCaption);
       },
@@ -156,36 +96,6 @@
         hideElement(elVoiceCaption);
       }
     });
-
-    function pushFeed({ user, color, message, isGift }) {
-      if (!elFeed) return;
-      const li = document.createElement('li');
-      li.className = isGift ? 'feed-item is-gift' : 'feed-item';
-
-      const dot = document.createElement('span');
-      dot.className = 'feed-dot';
-      dot.style.backgroundColor = color || '#fbbf24';
-
-      const userSpan = document.createElement('span');
-      userSpan.className = 'feed-user';
-      userSpan.textContent = user;
-
-      const msgSpan = document.createElement('span');
-      msgSpan.className = 'feed-msg';
-      msgSpan.textContent = message;
-
-      li.append(dot, userSpan, msgSpan);
-      elFeed.appendChild(li);
-
-      const activeItems = [...elFeed.children].filter(
-        (el) => !el.hidden && !el.hasAttribute('data-closing') && !el.dataset.removing
-      );
-      while (activeItems.length > 4) {
-        const oldest = activeItems.shift();
-        oldest.dataset.removing = '1';
-        removeFeedElement(oldest);
-      }
-    }
 
     function syncHud(snap) {
       elTimer.textContent = formatTimer(snap.timeRemaining);
@@ -242,7 +152,6 @@
 
     const world = new LiveArena.GardenWorld(canvas, {
       onHudSync: syncHud,
-      onFeedEvent: pushFeed,
       onPauseChange: (paused) => {
         elBtnPause.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
       },
@@ -275,59 +184,83 @@
       }
     });
 
-    // Apply stored settings
-    const initDur = Number(stored.roundDuration) || DEFAULTS.roundDuration;
-    const initMaxKids = Number(stored.maxKids) || DEFAULTS.maxKids;
-    world.setConfig({ roundDuration: initDur, maxKids: initMaxKids });
-
-    const initVoice = stored.voice || DEFAULTS.voice;
-    const initVoiceVol = stored.voiceVolume !== undefined ? Number(stored.voiceVolume) : DEFAULTS.voiceVolume;
-    const initSfxVol = stored.sfxVolume !== undefined ? Number(stored.sfxVolume) : DEFAULTS.sfxVolume;
-    const initVoiceEnabled = stored.voiceEnabled !== undefined ? Boolean(stored.voiceEnabled) : true;
-    const initSfxMuted = Boolean(stored.sfxMuted);
-
-    LiveArena.Voice.setVoice(initVoice);
-    LiveArena.Voice.setVolume(initVoiceVol);
-    LiveArena.Voice.setEnabled(initVoiceEnabled);
-    LiveArena.Audio.setVolume(initSfxVol);
-    LiveArena.Audio.setMuted(initSfxMuted);
-
-    const elVoiceToggle = document.getElementById('btn-voice-toggle');
-    const syncVoiceButtons = (enabled) => {
-      elBtnVoiceMute.textContent = enabled ? '🎙️' : '🤐';
-      elVoiceToggle.classList.toggle('is-on', enabled);
-      elVoiceToggle.textContent = enabled ? '🎙️ Giọng Đọc: ĐANG BẬT' : '🤐 Giọng Đọc: ĐÃ TẮT';
-    };
-    syncVoiceButtons(initVoiceEnabled);
-    elBtnSfxMute.textContent = initSfxMuted ? '🔇' : '🔊';
-
-    syncHud(world.getSnapshot());
-
-    // Bridge & WebSocket setup
     const bridge = new LiveArena.Bridge(world);
-    bridge.onStatusChange((state, label) => {
-      elWsPill.dataset.state = state;
-      elWsText.textContent = label;
-      elDialogWsState.textContent = label;
-    });
-    bridge.onSystemUpdate((sys) => {
-      if (sys.connected) {
-        elTikTokMsg.textContent = `Đang nhận LIVE thật từ @${sys.username} (Phòng ${sys.roomId})`;
-        elWsPill.dataset.state = 'connected';
-        elWsText.textContent = `LIVE @${sys.username}`;
-      } else if (sys.connecting) {
-        elTikTokMsg.textContent = `Đang kết nối vào phòng @${sys.username}...`;
-      } else if (sys.lastError) {
-        elTikTokMsg.textContent = `Lỗi: ${sys.lastError}`;
+
+    function applyStageConfig(cfg) {
+      if (!cfg) return;
+      if (typeof cfg.demoEnabled === 'boolean') bridge.setDemoEnabled(cfg.demoEnabled);
+      if (cfg.demoIntensity !== undefined) bridge.setDemoIntensity(cfg.demoIntensity);
+      world.setConfig({
+        roundDuration: Number(cfg.roundDuration) || DEFAULTS.roundDuration,
+        maxKids: Number(cfg.maxKids) || DEFAULTS.maxKids
+      });
+
+      if (typeof cfg.voiceEnabled === 'boolean') {
+        LiveArena.Voice.setEnabled(cfg.voiceEnabled);
+        elBtnVoiceMute.textContent = cfg.voiceEnabled ? '🎙️' : '🤐';
+      }
+      if (cfg.voice) LiveArena.Voice.setVoice(cfg.voice);
+      if (cfg.voiceVolume !== undefined) LiveArena.Voice.setVolume(cfg.voiceVolume);
+      if (cfg.sfxVolume !== undefined) LiveArena.Audio.setVolume(cfg.sfxVolume);
+
+      const showRails = cfg.showGiftRails !== false;
+      for (const rail of document.querySelectorAll('.gift-rail')) {
+        rail.hidden = !showRails;
+      }
+      if (elMvpBoard) elMvpBoard.hidden = cfg.showMvp === false;
+      allowCaption = cfg.showCaption !== false;
+      if (!allowCaption) hideElement(elVoiceCaption);
+    }
+
+    bridge.onConfigChange(applyStageConfig);
+
+    bridge.onRemoteCommand((cmd) => {
+      if (!cmd || !cmd.action) return;
+      const user = (cmd.user || '@be_bo_hn').trim();
+      switch (cmd.action) {
+        case 'gift':
+          world.handleGift(user, cmd.giftKey || 'rose', 1);
+          break;
+        case 'slipper':
+          world.handleChat(user, 'ném dép');
+          break;
+        case 'trip':
+          world.handleChat(user, 'gạt giò');
+          break;
+        case 'call':
+          world.handleChat(user, 'la lên gọi Chú Bảy');
+          break;
+        case 'golden':
+          world.spawnGoldenMango();
+          break;
+        case 'pause':
+          world.togglePause();
+          break;
+        case 'restart':
+          world.resetRound();
+          break;
+        case 'speak':
+          if (cmd.text) {
+            LiveArena.Voice.speak(cmd.text, { priority: 3, category: 'manual', cooldownMs: 0 });
+          }
+          break;
       }
     });
 
-    const defaultWs = stored.customWsUrl || bridge.getDefaultServerWsUrl();
+    // Load initial config from server REST in case WS takes a moment
+    if (global.location?.protocol !== 'file:') {
+      fetch('/api/config')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((cfg) => { if (cfg) applyStageConfig(cfg); })
+        .catch(() => {});
+    }
+
+    const defaultWs = bridge.getDefaultServerWsUrl();
     if (defaultWs) {
       bridge.connectWebSocket(defaultWs);
     }
 
-    // Unlock audio/voice on first user gesture
+    // Unlock audio/voice on first user gesture inside the 9:16 window
     const unlockOnce = () => {
       LiveArena.Audio.unlock();
       LiveArena.Voice.unlock();
@@ -337,31 +270,22 @@
     document.addEventListener('pointerdown', unlockOnce);
     document.addEventListener('keydown', unlockOnce);
 
-    // OBS Clean Mode (?obs=1)
-    if (new URLSearchParams(global.location.search).get('obs') === '1') {
-      document.body.classList.add('obs-mode');
-    }
-
-    // Top HUD Controls
+    // Stage HUD Buttons & Hotkeys
     elBtnPause.addEventListener('click', () => {
       LiveArena.Audio.unlock();
       world.togglePause();
     });
 
-    const toggleVoice = () => {
+    elBtnVoiceMute.addEventListener('click', () => {
       const next = !LiveArena.Voice.enabled;
       LiveArena.Voice.setEnabled(next);
-      syncVoiceButtons(next);
-      saveStored({ voiceEnabled: next });
-    };
-    elBtnVoiceMute.addEventListener('click', toggleVoice);
-    elVoiceToggle.addEventListener('click', toggleVoice);
+      elBtnVoiceMute.textContent = next ? '🎙️' : '🤐';
+    });
 
     elBtnSfxMute.addEventListener('click', () => {
       const nextMuted = !LiveArena.Audio.muted;
       LiveArena.Audio.setMuted(nextMuted);
       elBtnSfxMute.textContent = nextMuted ? '🔇' : '🔊';
-      saveStored({ sfxMuted: nextMuted });
       if (!nextMuted) LiveArena.Audio.unlock();
     });
 
@@ -370,185 +294,13 @@
       world.resetRound();
     });
 
-    // Voice selector & test
-    const elSelectVoice = document.getElementById('select-voice');
-    elSelectVoice.value = initVoice;
-    elSelectVoice.addEventListener('change', () => {
-      LiveArena.Voice.setVoice(elSelectVoice.value);
-      saveStored({ voice: elSelectVoice.value });
-    });
-
-    document.getElementById('btn-voice-test').addEventListener('click', () => {
-      LiveArena.Audio.unlock();
-      LiveArena.Voice.unlock();
-      LiveArena.Voice.speak('Chú Bảy cầm chổi lông gà lao ra sân rồi anh em ơi, chạy lẹ lên!', {
-        priority: 3,
-        category: 'test',
-        cooldownMs: 0
-      });
-    });
-
-    // Direct TikTok Live Connect
-    const elTikTokInput = document.getElementById('dock-tiktok-user');
-    if (stored.tiktokUser) elTikTokInput.value = stored.tiktokUser;
-
-    document.getElementById('tiktok-connect-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const username = elTikTokInput.value.trim();
-      if (!username) return;
-      saveStored({ tiktokUser: username });
-      elTikTokMsg.textContent = `Đang kết nối tới ${username}...`;
-      try {
-        const st = await bridge.connectTikTokChannel(username);
-        elTikTokMsg.textContent = `Đã kết nối LIVE @${st.username}!`;
-      } catch (err) {
-        elTikTokMsg.textContent = err.message;
-      }
-    });
-
-    document.getElementById('btn-dock-disconnect').addEventListener('click', async () => {
-      await bridge.disconnectTikTokChannel();
-      elTikTokMsg.textContent = 'Đã ngắt kết nối TikTok LIVE.';
-    });
-
-    // Demo Bot & Arena Controls
-    const elDemoToggle = document.getElementById('btn-demo-toggle');
-    elDemoToggle.addEventListener('click', () => {
-      LiveArena.Audio.unlock();
-      const next = !bridge.demoEnabled;
-      bridge.setDemoEnabled(next);
-      elDemoToggle.classList.toggle('is-on', next);
-      elDemoToggle.textContent = next ? '🤖 Bot Live Demo: ĐANG BẬT' : '🤖 Bot Live Demo: ĐÃ TẮT';
-    });
-
-    const elIntensity = document.getElementById('demo-intensity');
-    const elIntensityLabel = document.getElementById('demo-intensity-label');
-    const intensityText = { 1: 'Nhẹ nhàng', 2: 'Vui nhộn', 3: 'Hỗn loạn' };
-    elIntensity.addEventListener('input', () => {
-      const lvl = Number(elIntensity.value);
-      bridge.setDemoIntensity(lvl);
-      elIntensityLabel.textContent = intensityText[lvl] || 'Vui nhộn';
-    });
-
-    document.getElementById('btn-obs-mode').addEventListener('click', () => {
-      document.body.classList.toggle('obs-mode');
-    });
-
-    document.getElementById('btn-golden-mango').addEventListener('click', () => {
-      LiveArena.Audio.unlock();
-      world.spawnGoldenMango();
-    });
-
-    document.getElementById('btn-restart').addEventListener('click', () => {
-      LiveArena.Audio.unlock();
-      world.resetRound();
-    });
-
-    // Manual Comment Simulator
-    document.getElementById('sim-comment-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      LiveArena.Audio.unlock();
-      LiveArena.Voice.unlock();
-      const rawUser = document.getElementById('sim-user').value.trim() || '@viewer';
-      const user = rawUser.startsWith('@') ? rawUser : `@${rawUser}`;
-      const text = document.getElementById('sim-text').value.trim();
-      if (!text) return;
-      world.handleChat(user, text);
-    });
-
-    // Quick Troll & Gift Test Buttons
-    for (const btn of document.querySelectorAll('.gift-test-btn')) {
-      btn.addEventListener('click', () => {
-        LiveArena.Audio.unlock();
-        LiveArena.Voice.unlock();
-        const testUser = document.getElementById('sim-user').value.trim() || '@dai_gia_vn';
-        if (btn.dataset.gift) {
-          world.handleGift(testUser, btn.dataset.gift, 1);
-        } else if (btn.dataset.test === 'slipper') {
-          world.handleChat(testUser, 'ném dép');
-        } else if (btn.dataset.test === 'trip') {
-          world.handleChat(testUser, 'gạt giò');
-        } else if (btn.dataset.test === 'call') {
-          world.handleChat(testUser, 'la lên gọi Chú Bảy');
-        }
-      });
-    }
-
-    // Settings Modal Controls
-    const elInputWs = document.getElementById('input-ws-url');
-    const elSelectDur = document.getElementById('select-duration');
-    const elSelectMaxKids = document.getElementById('select-max-kids');
-    const elInputVoiceVol = document.getElementById('input-voice-vol');
-    const elVoiceVolLabel = document.getElementById('voice-vol-label');
-    const elInputSfxVol = document.getElementById('input-sfx-vol');
-    const elSfxVolLabel = document.getElementById('sfx-vol-label');
-
-    elInputWs.value = stored.customWsUrl || bridge.getDefaultServerWsUrl() || 'ws://localhost:21213';
-    elSelectDur.value = String(initDur);
-    elSelectMaxKids.value = String(initMaxKids);
-    elInputVoiceVol.value = String(Math.round(initVoiceVol * 100));
-    elVoiceVolLabel.textContent = `${elInputVoiceVol.value}%`;
-    elInputSfxVol.value = String(Math.round(initSfxVol * 100));
-    elSfxVolLabel.textContent = `${elInputSfxVol.value}%`;
-
-    document.getElementById('btn-ws-connect').addEventListener('click', () => {
-      const url = elInputWs.value.trim();
-      saveStored({ customWsUrl: url });
-      bridge.connectWebSocket(url);
-    });
-
-    document.getElementById('btn-ws-reset').addEventListener('click', () => {
-      saveStored({ customWsUrl: '' });
-      const localWs = bridge.getDefaultServerWsUrl();
-      elInputWs.value = localWs;
-      if (localWs) bridge.connectWebSocket(localWs);
-    });
-
-    elSelectDur.addEventListener('change', () => {
-      const dur = Number(elSelectDur.value);
-      saveStored({ roundDuration: dur });
-      world.setConfig({ roundDuration: dur });
-    });
-
-    elSelectMaxKids.addEventListener('change', () => {
-      const maxKids = Number(elSelectMaxKids.value);
-      saveStored({ maxKids });
-      world.setConfig({ maxKids });
-    });
-
-    elInputVoiceVol.addEventListener('input', () => {
-      const pct = Number(elInputVoiceVol.value);
-      elVoiceVolLabel.textContent = `${pct}%`;
-      const vol = pct / 100;
-      LiveArena.Voice.setVolume(vol);
-      saveStored({ voiceVolume: vol });
-    });
-
-    elInputSfxVol.addEventListener('input', () => {
-      const pct = Number(elInputSfxVol.value);
-      elSfxVolLabel.textContent = `${pct}%`;
-      const vol = pct / 100;
-      LiveArena.Audio.setVolume(vol);
-      saveStored({ sfxVolume: vol });
-    });
-
-    document.getElementById('btn-clear-scores').addEventListener('click', () => {
-      world.resetRound();
-    });
-
-    // Global Hotkeys
     document.addEventListener('keydown', (e) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || elSettingsDialog.open) return;
-
       const key = e.key.toLowerCase();
       if (e.code === 'Space') {
         e.preventDefault();
         world.togglePause();
-      } else if (key === 'c') {
-        document.body.classList.toggle('obs-mode');
       } else if (key === 'v') {
-        toggleVoice();
+        elBtnVoiceMute.click();
       } else if (key === 'm') {
         elBtnSfxMute.click();
       } else if (key === '1') {
@@ -569,6 +321,17 @@
       }
     });
 
+    // Periodically send live stage stats back to Management Dashboard
+    global.setInterval(() => {
+      const snap = world.getSnapshot();
+      bridge.sendStageStats({
+        playersCount: snap.playersCount,
+        mangoesCount: snap.mangoesCount,
+        top1: snap.top3[0]?.name || ''
+      });
+    }, 2000);
+
+    syncHud(world.getSnapshot());
     world.start();
     bridge.startDemo();
   }

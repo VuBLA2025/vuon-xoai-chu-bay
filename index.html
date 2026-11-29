@@ -3,331 +3,222 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🥭 Vườn Xoài Chú Bảy — Chạy Chó Mực | Game Live TikTok</title>
+  <title>🥭 Vườn Xoài Chú Bảy — TikTok LIVE Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
-  <script defer src="js/config.js?v=4"></script>
-  <script defer src="js/audio.js?v=4"></script>
-  <script defer src="js/voice.js?v=4"></script>
-  <script defer src="js/particles.js?v=4"></script>
-  <script defer src="js/renderer.js?v=4"></script>
-  <script defer src="js/world.js?v=4"></script>
-  <script defer src="js/bridge.js?v=4"></script>
-  <script defer src="js/main.js?v=4"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css?v=5">
+  <script defer src="js/admin.js?v=5"></script>
 </head>
 <body>
-  <div class="workspace">
-    <!-- Main 9:16 Live Stage -->
-    <main id="live-stage" class="live-stage" aria-label="Vườn Xoài Chú Bảy">
-      <canvas id="game-canvas" width="540" height="960"></canvas>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="kicker">TIKTOK LIVE STUDIO • VƯỜN XOÀI CHÚ BẢY</div>
+      <h1>Phòng quản lý live</h1>
+      <p class="sub">
+        Kết nối sự kiện thật từ TikTok LIVE hoặc bật bot mô phỏng để thử sân khấu vườn xoài.
+        Chỉ đọc sự kiện công khai; không cần mật khẩu hay cookie TikTok.
+      </p>
+    </header>
 
-      <!-- Top HUD -->
-      <header class="stage-hud-top">
-        <div class="hud-title-row">
-          <div class="brand-badge">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span class="theme-title">🥭 VƯỜN XOÀI CHÚ BẢY</span>
-          </div>
-
-          <div class="hud-center-meta">
-            <span id="fever-badge" class="fever-badge" hidden>🔥 GIỜ VÀNG X2</span>
-            <time id="match-timer" class="match-timer" aria-live="off">03:00</time>
-          </div>
-
-          <div class="hud-actions">
-            <button id="btn-pause" type="button" class="icon-btn" title="Tạm dừng / Tiếp tục (Space)">Tạm dừng</button>
-            <button id="btn-voice-mute" type="button" class="icon-btn" aria-label="Bật hoặc tắt giọng đọc (V)" title="Giọng đọc (V)">🎙️</button>
-            <button id="btn-sfx-mute" type="button" class="icon-btn" aria-label="Bật hoặc tắt hiệu ứng âm thanh (M)" title="Âm thanh (M)">🔊</button>
-            <button id="btn-settings" type="button" class="icon-btn" command="show-modal" commandfor="settings-dialog" aria-label="Cài đặt &amp; Kết nối TikTok Live" title="Cài đặt">⚙️</button>
-          </div>
-        </div>
-
-        <!-- Noise Meter & Garden Status -->
-        <div class="status-strip">
-          <div class="noise-panel">
-            <div class="noise-label-row">
-              <span>🔊 ĐỘ ỒN TRONG VƯỜN</span>
-              <span id="chu-bay-state" class="chu-bay-state">Chú Bảy đang ngủ trưa 😴</span>
-            </div>
-            <div class="noise-track">
-              <div id="noise-fill" class="noise-fill" style="width: 12%"></div>
-            </div>
-          </div>
-
-          <div class="garden-stats">
-            <span class="stat-pill" title="Người đang trong vườn">👦 <strong id="stat-players">0</strong></span>
-            <span class="stat-pill" title="Xoài trên cây">🥭 <strong id="stat-mangoes">0</strong></span>
-          </div>
-        </div>
-
-        <!-- Top 3 Leaderboard -->
-        <section id="mvp-board" class="mvp-board" aria-label="Bảng xếp hạng Trùm Hái Xoài">
-          <div class="mvp-header">👑 TRÙM HÁI XOÀI</div>
-          <ol id="mvp-list" class="mvp-list">
-            <li class="mvp-empty">Thả tim &amp; tặng quà để nhảy vào vườn!</li>
-          </ol>
-        </section>
-      </header>
-
-      <!-- Gift Rails Flanking the Mango Tree -->
-      <aside class="gift-rail gift-rail-left" aria-label="Bảng quà bên trái">
-        <div class="rail-card">
-          <span class="rail-ico">🌹</span>
-          <div class="rail-info">
-            <span class="rail-coins">1 xu</span>
-            <span class="rail-name">Dép Khóa</span>
-          </div>
-        </div>
-        <div class="rail-card">
-          <span class="rail-ico">🎵</span>
-          <div class="rail-info">
-            <span class="rail-coins">5 xu</span>
-            <span class="rail-name">Nón VIP</span>
-          </div>
-        </div>
-        <div class="rail-card">
-          <span class="rail-ico">🍭</span>
-          <div class="rail-info">
-            <span class="rail-coins">10 xu</span>
-            <span class="rail-name">5 Vỏ Chuối</span>
-          </div>
-        </div>
-        <div class="rail-card">
-          <span class="rail-ico">🧴</span>
-          <div class="rail-info">
-            <span class="rail-coins">20 xu</span>
-            <span class="rail-name">Gió Lốc</span>
-          </div>
-        </div>
-        <div class="rail-card is-hot">
-          <span class="rail-ico">🧋</span>
-          <div class="rail-info">
-            <span class="rail-coins">30 xu</span>
-            <span class="rail-name">Chó Top 1</span>
-          </div>
-        </div>
-      </aside>
-
-      <aside class="gift-rail gift-rail-right" aria-label="Bảng quà bên phải">
-        <div class="rail-card is-hot">
-          <span class="rail-ico">💐</span>
-          <div class="rail-info">
-            <span class="rail-coins">50 xu</span>
-            <span class="rail-name">Khổng Lồ</span>
-          </div>
-        </div>
-        <div class="rail-card is-hot">
-          <span class="rail-ico">🏮</span>
-          <div class="rail-info">
-            <span class="rail-coins">100 xu</span>
-            <span class="rail-name">3 Chó Mực</span>
-          </div>
-        </div>
-        <div class="rail-card is-ult">
-          <span class="rail-ico">🏍️</span>
-          <div class="rail-info">
-            <span class="rail-coins">200 xu</span>
-            <span class="rail-name">Mưa Dép</span>
-          </div>
-        </div>
-        <div class="rail-card is-ult">
-          <span class="rail-ico">🐉</span>
-          <div class="rail-info">
-            <span class="rail-coins">500 xu</span>
-            <span class="rail-name">Mua Vườn</span>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Live Voice Subtitle Ticker -->
-      <div id="voice-caption" class="voice-caption" hidden aria-live="polite">
-        <span class="voice-wave" aria-hidden="true">🎙️</span>
-        <span id="voice-caption-text" class="voice-caption-text">Chào mừng anh em vào vườn xoài Chú Bảy!</span>
+    <!-- 1. Kết nối TikTok LIVE & Mở màn hình phát dọc 9:16 -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Kết nối TikTok LIVE</h2>
+        <span id="connBadge" class="status-pill">Chưa kết nối</span>
       </div>
 
-      <!-- Cinematic Ultimate Banner -->
-      <div id="ultimate-banner" class="ultimate-banner" hidden aria-live="polite">
-        <div class="ult-tag">⚡ ĐẠI GIA RA TAY ⚡</div>
-        <div id="ult-main-text" class="ult-main-text">🐉 MUA ĐỨT VƯỜN XOÀI!</div>
-        <div id="ult-sub-text" class="ult-sub-text">@viewer bao cả vườn, Chú Bảy mời hái tự nhiên!</div>
+      <form id="connectForm" class="stack">
+        <label class="field">
+          <span>Username TikTok</span>
+          <input id="username" type="text" placeholder="ví dụ: ten_kenh_cua_ban" autocomplete="off">
+        </label>
+
+        <label class="field">
+          <span>EulerStream API key (tuỳ chọn — nên có để kết nối ổn định)</span>
+          <input id="apiKey" type="password" placeholder="Dán API key miễn phí từ eulerstream.com" autocomplete="off">
+          <small class="hint">Key chỉ gửi tới server lúc bấm kết nối, không lưu lại trên đĩa.</small>
+        </label>
+
+        <div class="action-row">
+          <button id="btnConnect" type="submit" class="btn-connect">Kết nối LIVE</button>
+          <button id="btnDisconnect" type="button" class="btn-neutral">Ngắt</button>
+        </div>
+      </form>
+
+      <div class="stage-launch-row">
+        <button id="btnStage" type="button" class="btn-stage">Mở màn hình phát dọc 9:16</button>
+        <button id="btnCopyObs" type="button" class="btn-neutral" title="Copy URL gắn vào OBS / TikTok LIVE Studio">📋 Copy link OBS</button>
       </div>
+      <div id="obsLinkNote" class="hint-line">Link phát dọc 9:16: <code id="obsUrlPreview">/?mode=live&amp;v=portrait-output</code></div>
 
-      <!-- Victory Overlay -->
-      <section id="victory-overlay" class="victory-overlay" hidden aria-live="polite">
-        <div class="victory-card">
-          <div class="victory-crown">🏆 TỔNG KẾT VƯỜN XOÀI 🏆</div>
-          <h2 id="victory-winner" class="victory-winner">@linh_xinh_hn</h2>
-          <p id="victory-sub" class="victory-sub">Trùm Hái Xoài xuất sắc nhất lượt này!</p>
-
-          <div id="victory-podium" class="victory-podium"></div>
-
-          <div class="victory-footer">
-            <span>Lượt mới sau <strong id="victory-countdown">8</strong>s</span>
-            <button id="btn-next-round" type="button" class="btn-primary">Chơi Lượt Mới</button>
-          </div>
+      <div class="stat-grid">
+        <div class="stat-tile">
+          <span class="stat-k">NGƯỜI TRONG VƯỜN</span>
+          <strong id="statPlayers" class="stat-v">0</strong>
         </div>
-      </section>
-    </main>
-
-    <!-- Streamer Control Dock -->
-    <aside id="streamer-dock" class="streamer-dock" aria-label="Bảng điều khiển Streamer">
-      <div class="dock-header">
-        <div>
-          <h1 class="dock-title">🥭 Điều Khiển Live Vườn Xoài</h1>
-          <p class="dock-sub">Phím tắt: <kbd>1</kbd> Ném dép • <kbd>2</kbd> Gạt giò • <kbd>3</kbd> Gọi Chú Bảy • <kbd>C</kbd> Chế độ OBS • <kbd>Space</kbd> Dừng</p>
+        <div class="stat-tile">
+          <span class="stat-k">ROOM ID</span>
+          <strong id="statRoom" class="stat-v">—</strong>
         </div>
-        <div class="ws-status-pill" id="ws-status-pill" data-state="disconnected">
-          <span class="ws-dot"></span>
-          <span id="ws-status-text">Demo Offline</span>
+        <div class="stat-tile">
+          <span class="stat-k">TỔNG TIM</span>
+          <strong id="statLikes" class="stat-v">0</strong>
         </div>
       </div>
+    </section>
 
-      <!-- Direct TikTok Connect -->
-      <section class="dock-card">
-        <h2 class="card-heading">Kết Nối Trực Tiếp Kênh TikTok LIVE</h2>
-        <form id="tiktok-connect-form" class="tiktok-form">
-          <input id="dock-tiktok-user" type="text" placeholder="@ten_kenh_tiktok" autocomplete="off">
-          <button id="btn-dock-connect" type="submit" class="btn-primary">Kết nối</button>
-          <button id="btn-dock-disconnect" type="button" class="btn-secondary">Ngắt</button>
-        </form>
-        <div id="tiktok-live-msg" class="dock-status-msg">Nhập @username đang phát LIVE (cần chạy qua server Node/Docker).</div>
-      </section>
+    <!-- 2. Bot tương tác mô phỏng -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Bot tương tác mô phỏng</h2>
+        <button id="btnBotToggle" type="button" class="toggle-pill is-on">Đang bật</button>
+      </div>
+      <p class="card-desc">Chỉ tạo sự kiện thử trực tiếp trên màn hình 9:16 để xem trước hiệu ứng trước khi lên LIVE thật.</p>
 
-      <!-- Vietnamese Voice Announcer Controls -->
-      <section class="dock-card">
-        <h2 class="card-heading">🎙️ Giọng Đọc Bình Luận Viên Tiếng Việt</h2>
-        <div class="control-row">
-          <button id="btn-voice-toggle" type="button" class="btn-toggle is-on">🎙️ Giọng Đọc: ĐANG BẬT</button>
-          <button id="btn-voice-test" type="button" class="btn-secondary">Thử Giọng</button>
-        </div>
-        <label class="select-field">
-          <span>Chọn chất giọng</span>
-          <select id="select-voice">
-            <option value="google-vi" selected>Chị Google Tiếng Việt (Chuẩn &amp; Siêu Mượt)</option>
-            <option value="vi-VN-HoaiMyNeural">Nữ Hoài My (Edge AI + Fallback Google)</option>
-            <option value="vi-VN-NamMinhNeural">Nam Minh (Edge AI + Fallback Google)</option>
-            <option value="browser">Giọng trình duyệt (Chỉ dùng nếu máy có tiếng Việt)</option>
+      <div class="grid2">
+        <label class="field">
+          <span>Số người tối đa trên sân</span>
+          <input id="maxKids" type="number" min="15" max="80" step="5" value="45">
+        </label>
+        <label class="field">
+          <span>Nhịp tương tác</span>
+          <select id="demoIntensity">
+            <option value="1">Chậm</option>
+            <option value="2" selected>Vừa</option>
+            <option value="3">Nhanh</option>
           </select>
         </label>
-      </section>
+      </div>
+    </section>
 
-      <!-- Demo Bot & OBS Controls -->
-      <section class="dock-card">
-        <h2 class="card-heading">Giả Lập Người Xem &amp; Sân Chơi</h2>
-        <div class="control-row">
-          <button id="btn-demo-toggle" type="button" class="btn-toggle is-on">🤖 Bot Live Demo: ĐANG BẬT</button>
-          <button id="btn-obs-mode" type="button" class="btn-secondary">🎥 Ẩn Bảng (OBS)</button>
-        </div>
-        <label class="range-field">
-          <span>Độ sôi động: <strong id="demo-intensity-label">Vui nhộn</strong></span>
-          <input id="demo-intensity" type="range" min="1" max="3" step="1" value="2">
+    <!-- 3. Giọng đọc tự động -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Giọng đọc tự động</h2>
+        <button id="btnVoiceToggle" type="button" class="toggle-pill is-on">Đang bật</button>
+      </div>
+      <p class="card-desc">
+        Màn hình phát dọc 9:16 tự đọc bình luận viên tiếng Việt khi có quà, Xoài Hoàng Kim hoặc Chú Bảy ra sân.
+        Hãy bấm 1 lần vào cửa sổ 9:16 sau khi mở để trình duyệt cho phép phát tiếng.
+      </p>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Chọn giọng đọc</span>
+          <select id="voiceSelect">
+            <option value="google-vi" selected>Chị Google Tiếng Việt (Chuẩn &amp; Mượt)</option>
+            <option value="vi-VN-HoaiMyNeural">Nữ Hoài My (Edge AI + Fallback Google)</option>
+            <option value="vi-VN-NamMinhNeural">Nam Minh (Edge AI + Fallback Google)</option>
+            <option value="browser">Giọng trình duyệt (Chỉ máy có sẵn vi-VN)</option>
+          </select>
         </label>
-        <div class="control-row">
-          <button id="btn-golden-mango" type="button" class="btn-accent">✨ Mọc Xoài Hoàng Kim</button>
-          <button id="btn-restart" type="button" class="btn-secondary">🔄 Lượt Mới</button>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Âm lượng giọng: <strong id="voiceVolLabel">90%</strong></span>
+            <input id="voiceVolume" type="range" min="0" max="100" step="5" value="90">
+          </label>
+          <label class="field">
+            <span>Âm lượng SFX: <strong id="sfxVolLabel">65%</strong></span>
+            <input id="sfxVolume" type="range" min="0" max="100" step="5" value="65">
+          </label>
         </div>
-      </section>
+      </div>
 
-      <!-- Manual Chat Simulator -->
-      <section class="dock-card">
-        <h2 class="card-heading">Thử Comment / Troll Đích Danh</h2>
-        <form id="sim-comment-form" class="sim-form">
-          <input id="sim-user" type="text" placeholder="@nguoi_xem" value="@be_bo_hn" maxlength="24">
-          <input id="sim-text" type="text" placeholder="ném / gạt @tên / chạy / la" value="ném dép lên cây đi!" maxlength="48">
-          <button type="submit" class="btn-primary">Gửi</button>
-        </form>
-      </section>
+      <form id="speakForm" class="speak-row">
+        <input id="ttsCustomText" type="text" placeholder="Nhập câu bình luận phát thẳng ra màn hình 9:16..." maxlength="150">
+        <button type="submit" class="btn-connect">🔊 Đọc ngay</button>
+      </form>
 
-      <!-- Quick Troll & Gift Test Buttons -->
-      <section class="dock-card">
-        <h2 class="card-heading">Test Nhanh Quà &amp; Troll</h2>
-        <div class="quick-gift-grid">
-          <button type="button" class="gift-test-btn" data-test="slipper">🩴 Ném Dép</button>
-          <button type="button" class="gift-test-btn" data-test="trip">🦵 Gạt Giò</button>
-          <button type="button" class="gift-test-btn" data-test="call">📢 Gọi Chú Bảy</button>
-          <button type="button" class="gift-test-btn" data-gift="rose">🌹 Dép Khóa (1đ)</button>
-          <button type="button" class="gift-test-btn" data-gift="tiktok">🎵 Nón Lá VIP (5đ)</button>
-          <button type="button" class="gift-test-btn" data-gift="lollipop">🍭 Vỏ Chuối (10đ)</button>
-          <button type="button" class="gift-test-btn" data-gift="perfume">🧴 Gió Lốc (20đ)</button>
-          <button type="button" class="gift-test-btn is-hot" data-gift="donut">🧋 Chó Top1 (30đ)</button>
-          <button type="button" class="gift-test-btn is-hot" data-gift="bouquet">💐 Khổng Lồ (50đ)</button>
-          <button type="button" class="gift-test-btn is-hot" data-gift="lantern">🏮 Thả 3 Chó (100đ)</button>
-          <button type="button" class="gift-test-btn is-ult" data-gift="moto">🏍️ Mưa Dép Vàng (200đ)</button>
-          <button type="button" class="gift-test-btn is-ult" data-gift="dragon">🐉 Mua Đứt Vườn (500đ)</button>
+      <div class="preset-row">
+        <button type="button" class="btn-chip" data-speak="Chú Bảy cầm chổi lông gà lao ra sân rồi anh em ơi, chạy lẹ lên!">📢 Chú Bảy ra kìa</button>
+        <button type="button" class="btn-chip" data-speak="Ối giời ơi! Trên cây vừa mọc Xoài Hoàng Kim năm trăm điểm, ném dép lẹ lên!">✨ Mọc Xoài Vàng</button>
+        <button type="button" class="btn-chip" data-speak="Chấn động! Đại gia vừa mua đứt vườn xoài, Chú Bảy cúi chào mời sếp hái tự nhiên!">🐉 Đại gia mua vườn</button>
+      </div>
+    </section>
+
+    <!-- 4. Thử quà & Điều khiển sân khấu trực tiếp -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Thử quà &amp; điều khiển sân khấu</h2>
+        <span class="hint">Đẩy trực tiếp sang màn hình 9:16</span>
+      </div>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Tên người thử hiệu ứng</span>
+          <input id="testUser" type="text" value="@be_bo_hn" maxlength="24">
+        </label>
+        <div class="field">
+          <span>Điều khiển nhanh</span>
+          <div class="mini-actions">
+            <button type="button" class="btn-chip" data-cmd="golden">✨ Mọc Xoài Vàng</button>
+            <button type="button" class="btn-chip" data-cmd="pause">⏸️ Dừng / Tiếp</button>
+            <button type="button" class="btn-chip" data-cmd="restart">🔄 Lượt mới</button>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <section class="dock-card dock-note">
-        <p><strong>Chạy trên OBS / TikTok LIVE Studio:</strong> Thêm Browser Source <code>http://localhost:3000/?obs=1</code> (hoặc IP VPS Ubuntu của bạn <code>http://IP:3000/?obs=1</code>), khung <code>540×960</code> hoặc <code>1080×1920</code>.</p>
-      </section>
-    </aside>
+      <div class="gift-grid">
+        <button type="button" class="btn-gift" data-cmd="slipper">🩴 Ném Dép (Thường)</button>
+        <button type="button" class="btn-gift" data-cmd="trip">🦵 Gạt Giò (Troll)</button>
+        <button type="button" class="btn-gift" data-cmd="call">📢 La Gọi Chú Bảy</button>
+        <button type="button" class="btn-gift" data-gift="rose">🌹 1 xu • Dép Khóa</button>
+        <button type="button" class="btn-gift" data-gift="tiktok">🎵 5 xu • Nón VIP</button>
+        <button type="button" class="btn-gift" data-gift="lollipop">🍭 10 xu • 5 Vỏ Chuối</button>
+        <button type="button" class="btn-gift" data-gift="perfume">🧴 20 xu • Gió Lốc</button>
+        <button type="button" class="btn-gift is-hot" data-gift="donut">🧋 30 xu • Chó Top 1</button>
+        <button type="button" class="btn-gift is-hot" data-gift="bouquet">💐 50 xu • Khổng Lồ</button>
+        <button type="button" class="btn-gift is-hot" data-gift="lantern">🏮 100 xu • Thả 3 Chó</button>
+        <button type="button" class="btn-gift is-ult" data-gift="moto">🏍️ 200 xu • Mưa Dép Vàng</button>
+        <button type="button" class="btn-gift is-ult" data-gift="dragon">🐉 500 xu • Mua Đứt Vườn</button>
+      </div>
+    </section>
+
+    <!-- 5. Cài đặt sân khấu -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Cài đặt sân khấu</h2>
+      </div>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Thời lượng mỗi lượt chơi</span>
+          <select id="roundDuration">
+            <option value="120">120 giây (Siêu tốc)</option>
+            <option value="180" selected>180 giây (Tiêu chuẩn)</option>
+            <option value="300">300 giây (Kịch tính)</option>
+          </select>
+        </label>
+
+        <div class="checks-col">
+          <label class="check-item">
+            <input id="showGiftRails" type="checkbox" checked>
+            <span>Hiện 2 cột quà hai bên cây xoài</span>
+          </label>
+          <label class="check-item">
+            <input id="showMvp" type="checkbox" checked>
+            <span>Hiện bảng Top 3 Trùm Hái Xoài</span>
+          </label>
+          <label class="check-item">
+            <input id="showCaption" type="checkbox" checked>
+            <span>Hiện phụ đề giọng đọc trên sân khấu</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Nhật ký sự kiện -->
+    <section class="card">
+      <div class="card-top">
+        <h2>Nhật ký sự kiện</h2>
+        <button id="btnClearLog" type="button" class="btn-neutral btn-sm">Xóa bảng</button>
+      </div>
+      <ul id="eventLog" class="event-log">
+        <li class="log-empty">Đang chờ sự kiện từ server...</li>
+      </ul>
+    </section>
   </div>
-
-  <!-- Native Settings Modal Dialog -->
-  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
-    <div class="dialog-inner">
-      <div class="dialog-header">
-        <h1 id="settings-title">Cài Đặt Vườn Xoài &amp; Kết Nối Live</h1>
-        <form method="dialog">
-          <button type="submit" value="close" class="icon-btn" aria-label="Đóng cài đặt">✕</button>
-        </form>
-      </div>
-
-      <div class="dialog-body">
-        <section class="setting-group">
-          <h2 class="setting-heading">1. Kết Nối TikTok / TikFinity</h2>
-          <p class="setting-desc">Mặc định tự nối tới WebSocket của server này (<code>/ws</code>). Hoặc nhập WS ngoài của TikFinity.</p>
-          <div class="ws-connect-row">
-            <input id="input-ws-url" type="url" placeholder="ws://localhost:21213">
-            <button id="btn-ws-connect" type="button" class="btn-primary">Nối WS</button>
-            <button id="btn-ws-reset" type="button" class="btn-secondary">Dùng Server</button>
-          </div>
-          <div class="ws-dialog-status">Trạng thái WS: <strong id="dialog-ws-state">Đang chờ</strong></div>
-        </section>
-
-        <section class="setting-group">
-          <h2 class="setting-heading">2. Thông Số Sân Chơi &amp; Âm Thanh</h2>
-          <div class="settings-grid">
-            <label class="select-field">
-              <span>Thời lượng mỗi lượt</span>
-              <select id="select-duration">
-                <option value="120">120 giây (Nhanh)</option>
-                <option value="180" selected>180 giây (Tiêu chuẩn)</option>
-                <option value="300">300 giây (Kịch tính)</option>
-              </select>
-            </label>
-
-            <label class="select-field">
-              <span>Số người tối đa trên sân</span>
-              <select id="select-max-kids">
-                <option value="30">30 người</option>
-                <option value="45" selected>45 người</option>
-                <option value="60">60 người</option>
-              </select>
-            </label>
-
-            <label class="range-field">
-              <span>Âm lượng giọng đọc: <strong id="voice-vol-label">90%</strong></span>
-              <input id="input-voice-vol" type="range" min="0" max="100" step="5" value="90">
-            </label>
-
-            <label class="range-field">
-              <span>Âm lượng hiệu ứng: <strong id="sfx-vol-label">65%</strong></span>
-              <input id="input-sfx-vol" type="range" min="0" max="100" step="5" value="65">
-            </label>
-          </div>
-        </section>
-      </div>
-
-      <div class="dialog-footer">
-        <button id="btn-clear-scores" type="button" class="btn-danger">Xóa bảng điểm</button>
-        <form method="dialog">
-          <button type="submit" value="save" class="btn-primary" autofocus>Lưu &amp; Đóng</button>
-        </form>
-      </div>
-    </div>
-  </dialog>
 </body>
 </html>

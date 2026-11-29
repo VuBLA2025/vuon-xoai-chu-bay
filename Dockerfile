@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY server.mjs index.html ./
+COPY server.mjs index.html stage.html ./
 COPY css ./css
 COPY js ./js
 

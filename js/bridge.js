@@ -23,6 +23,8 @@
       this.reconnectAttempt = 0;
       this.statusCb = null;
       this.systemCb = null;
+      this.configCb = null;
+      this.commandCb = null;
 
       this.demoEnabled = true;
       this.demoIntensity = 2; // 1 | 2 | 3
@@ -36,6 +38,20 @@
 
     onSystemUpdate(cb) {
       this.systemCb = cb;
+    }
+
+    onConfigChange(cb) {
+      this.configCb = cb;
+    }
+
+    onRemoteCommand(cb) {
+      this.commandCb = cb;
+    }
+
+    sendStageStats(stats) {
+      if (this.ws && this.ws.readyState === 1) {
+        this.ws.send(JSON.stringify({ event: 'stage_stats', data: stats }));
+      }
     }
 
     _emitStatus(state, label) {
@@ -75,6 +91,22 @@
       if (!raw || typeof raw !== 'object') return;
       const eventName = normalizeText(raw.event || raw.type || '');
       const data = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+
+      if (eventName === 'init') {
+        if (data.tiktok) this.systemCb?.(data.tiktok);
+        if (data.config) this.configCb?.(data.config);
+        return;
+      }
+
+      if (eventName === 'config') {
+        this.configCb?.(data);
+        return;
+      }
+
+      if (eventName === 'command') {
+        this.commandCb?.(data);
+        return;
+      }
 
       if (eventName === 'system') {
         this.systemCb?.(data);

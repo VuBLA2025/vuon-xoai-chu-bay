@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🥭 Vườn Xoài Chú Bảy — Màn Hình Phát Dọc 9:16</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=5">
+  <script defer src="js/config.js?v=5"></script>
+  <script defer src="js/audio.js?v=5"></script>
+  <script defer src="js/voice.js?v=5"></script>
+  <script defer src="js/particles.js?v=5"></script>
+  <script defer src="js/renderer.js?v=5"></script>
+  <script defer src="js/world.js?v=5"></script>
+  <script defer src="js/bridge.js?v=5"></script>
+  <script defer src="js/main.js?v=5"></script>
+</head>
+<body class="obs-mode stage-only">
+  <div class="workspace">
+    <!-- Pure 9:16 Live Broadcast Stage -->
+    <main id="live-stage" class="live-stage" aria-label="Vườn Xoài Chú Bảy 9:16">
+      <canvas id="game-canvas" width="540" height="960"></canvas>
+
+      <!-- Top HUD -->
+      <header class="stage-hud-top">
+        <div class="hud-title-row">
+          <div class="brand-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="theme-title">🥭 VƯỜN XOÀI CHÚ BẢY</span>
+          </div>
+
+          <div class="hud-center-meta">
+            <span id="fever-badge" class="fever-badge" hidden>🔥 GIỜ VÀNG X2</span>
+            <time id="match-timer" class="match-timer" aria-live="off">03:00</time>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-pause" type="button" class="icon-btn" title="Tạm dừng / Tiếp tục (Space)">Tạm dừng</button>
+            <button id="btn-voice-mute" type="button" class="icon-btn" aria-label="Bật hoặc tắt giọng đọc (V)" title="Giọng đọc (V)">🎙️</button>
+            <button id="btn-sfx-mute" type="button" class="icon-btn" aria-label="Bật hoặc tắt hiệu ứng âm thanh (M)" title="Âm thanh (M)">🔊</button>
+          </div>
+        </div>
+
+        <!-- Noise Meter & Garden Stats -->
+        <div class="status-strip">
+          <div class="noise-panel">
+            <div class="noise-label-row">
+              <span>🔊 ĐỘ ỒN TRONG VƯỜN</span>
+              <span id="chu-bay-state" class="chu-bay-state">Chú Bảy đang ngủ trưa 😴</span>
+            </div>
+            <div class="noise-track">
+              <div id="noise-fill" class="noise-fill" style="width: 12%"></div>
+            </div>
+          </div>
+
+          <div class="garden-stats">
+            <span class="stat-pill" title="Người đang trong vườn">👦 <strong id="stat-players">0</strong></span>
+            <span class="stat-pill" title="Xoài trên cây">🥭 <strong id="stat-mangoes">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Top 3 Leaderboard -->
+        <section id="mvp-board" class="mvp-board" aria-label="Bảng xếp hạng Trùm Hái Xoài">
+          <div class="mvp-header">👑 TRÙM HÁI XOÀI</div>
+          <ol id="mvp-list" class="mvp-list">
+            <li class="mvp-empty">Thả tim &amp; tặng quà để nhảy vào vườn!</li>
+          </ol>
+        </section>
+      </header>
+
+      <!-- Gift Rails Flanking the Mango Tree -->
+      <aside class="gift-rail gift-rail-left" aria-label="Bảng quà bên trái">
+        <div class="rail-card">
+          <span class="rail-ico">🌹</span>
+          <div class="rail-info">
+            <span class="rail-coins">1 xu</span>
+            <span class="rail-name">Dép Khóa</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🎵</span>
+          <div class="rail-info">
+            <span class="rail-coins">5 xu</span>
+            <span class="rail-name">Nón VIP</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🍭</span>
+          <div class="rail-info">
+            <span class="rail-coins">10 xu</span>
+            <span class="rail-name">5 Vỏ Chuối</span>
+          </div>
+        </div>
+        <div class="rail-card">
+          <span class="rail-ico">🧴</span>
+          <div class="rail-info">
+            <span class="rail-coins">20 xu</span>
+            <span class="rail-name">Gió Lốc</span>
+          </div>
+        </div>
+        <div class="rail-card is-hot">
+          <span class="rail-ico">🧋</span>
+          <div class="rail-info">
+            <span class="rail-coins">30 xu</span>
+            <span class="rail-name">Chó Top 1</span>
+          </div>
+        </div>
+      </aside>
+
+      <aside class="gift-rail gift-rail-right" aria-label="Bảng quà bên phải">
+        <div class="rail-card is-hot">
+          <span class="rail-ico">💐</span>
+          <div class="rail-info">
+            <span class="rail-coins">50 xu</span>
+            <span class="rail-name">Khổng Lồ</span>
+          </div>
+        </div>
+        <div class="rail-card is-hot">
+          <span class="rail-ico">🏮</span>
+          <div class="rail-info">
+            <span class="rail-coins">100 xu</span>
+            <span class="rail-name">3 Chó Mực</span>
+          </div>
+        </div>
+        <div class="rail-card is-ult">
+          <span class="rail-ico">🏍️</span>
+          <div class="rail-info">
+            <span class="rail-coins">200 xu</span>
+            <span class="rail-name">Mưa Dép</span>
+          </div>
+        </div>
+        <div class="rail-card is-ult">
+          <span class="rail-ico">🐉</span>
+          <div class="rail-info">
+            <span class="rail-coins">500 xu</span>
+            <span class="rail-name">Mua Vườn</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Live Voice Subtitle Ticker -->
+      <div id="voice-caption" class="voice-caption" hidden aria-live="polite">
+        <span class="voice-wave" aria-hidden="true">🎙️</span>
+        <span id="voice-caption-text" class="voice-caption-text">Chào mừng anh em vào vườn xoài Chú Bảy!</span>
+      </div>
+
+      <!-- Cinematic Ultimate Banner -->
+      <div id="ultimate-banner" class="ultimate-banner" hidden aria-live="polite">
+        <div class="ult-tag">⚡ ĐẠI GIA RA TAY ⚡</div>
+        <div id="ult-main-text" class="ult-main-text">🐉 MUA ĐỨT VƯỜN XOÀI!</div>
+        <div id="ult-sub-text" class="ult-sub-text">@viewer bao cả vườn, Chú Bảy mời hái tự nhiên!</div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <section id="victory-overlay" class="victory-overlay" hidden aria-live="polite">
+        <div class="victory-card">
+          <div class="victory-crown">🏆 TỔNG KẾT VƯỜN XOÀI 🏆</div>
+          <h2 id="victory-winner" class="victory-winner">@linh_xinh_hn</h2>
+          <p id="victory-sub" class="victory-sub">Trùm Hái Xoài xuất sắc nhất lượt này!</p>
+
+          <div id="victory-podium" class="victory-podium"></div>
+
+          <div class="victory-footer">
+            <span>Lượt mới sau <strong id="victory-countdown">8</strong>s</span>
+            <button id="btn-next-round" type="button" class="btn-primary">Chơi Lượt Mới</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

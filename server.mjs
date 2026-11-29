@@ -56,6 +56,68 @@ const tiktokState = {
   lastError: ''
 };
 
+const stageConfig = {
+  demoEnabled: true,
+  demoIntensity: 2,
+  maxKids: 45,
+  roundDuration: 180,
+  voiceEnabled: true,
+  voice: 'google-vi',
+  voiceVolume: 0.9,
+  sfxVolume: 0.65,
+  showGiftRails: true,
+  showMvp: true,
+  showCaption: true
+};
+
+const liveStats = {
+  playersCount: 0,
+  mangoesCount: 0,
+  totalLikes: 0,
+  top1: ''
+};
+
+const recentLogs = [];
+let nextLogId = 1;
+
+function pushLog(tag, text) {
+  const now = new Date();
+  const ts = now.toTimeString().slice(0, 8);
+  const entry = { id: nextLogId++, ts, tag, text };
+  recentLogs.unshift(entry);
+  if (recentLogs.length > 60) recentLogs.length = 60;
+  broadcastWs('log', entry);
+  return entry;
+}
+
+function updateStageConfig(patch) {
+  if (!patch || typeof patch !== 'object') return stageConfig;
+  if (typeof patch.demoEnabled === 'boolean') stageConfig.demoEnabled = patch.demoEnabled;
+  if (patch.demoIntensity !== undefined) {
+    stageConfig.demoIntensity = Math.max(1, Math.min(3, Number(patch.demoIntensity) || 2));
+  }
+  if (patch.maxKids !== undefined) {
+    stageConfig.maxKids = Math.max(15, Math.min(80, Number(patch.maxKids) || 45));
+  }
+  if (patch.roundDuration !== undefined) {
+    stageConfig.roundDuration = Math.max(60, Math.min(600, Number(patch.roundDuration) || 180));
+  }
+  if (typeof patch.voiceEnabled === 'boolean') stageConfig.voiceEnabled = patch.voiceEnabled;
+  if (typeof patch.voice === 'string' && (ALLOWED_VOICES.has(patch.voice) || patch.voice === 'browser')) {
+    stageConfig.voice = patch.voice;
+  }
+  if (patch.voiceVolume !== undefined) {
+    stageConfig.voiceVolume = Math.max(0, Math.min(1, Number(patch.voiceVolume)));
+  }
+  if (patch.sfxVolume !== undefined) {
+    stageConfig.sfxVolume = Math.max(0, Math.min(1, Number(patch.sfxVolume)));
+  }
+  if (typeof patch.showGiftRails === 'boolean') stageConfig.showGiftRails = patch.showGiftRails;
+  if (typeof patch.showMvp === 'boolean') stageConfig.showMvp = patch.showMvp;
+  if (typeof patch.showCaption === 'boolean') stageConfig.showCaption = patch.showCaption;
+  return stageConfig;
+}
+
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
@@ -229,7 +291,7 @@ async function disconnectTikTok() {
   broadcastWs('system', { ...tiktokState });
 }
 
-async function connectTikTok(rawUsername) {
+async function connectTikTok(rawUsername, rawApiKey = '') {
   if (!TikTokLiveConnection || !WebcastEvent) {
     throw new Error('Thieu thu vien tiktok-live-connector tren server');
   }
@@ -237,30 +299,51 @@ async function connectTikTok(rawUsername) {
   if (!cleanUser) {
     throw new Error('Vui long nhap @username kenh dang LIVE');
   }
+  const apiKey = String(rawApiKey || '').trim();
 
   await disconnectTikTok();
   tiktokState.connecting = true;
   tiktokState.username = cleanUser;
   tiktokState.lastError = '';
   broadcastWs('system', { ...tiktokState });
+  pushLog('SYSTEM', `Đang kết nối tới phòng LIVE @${cleanUser}...`);
 
   const conn = new TikTokLiveConnection(cleanUser, {
     processInitialData: false,
-    enableExtendedGiftInfo: true
+    enableExtendedGiftInfo: true,
+    ...(apiKey ? { signApiKey: apiKey } : {})
   });
   tiktokConn = conn;
 
-  const forward = (evtName) => (data) => broadcastWs(evtName, data);
-  conn.on(WebcastEvent.CHAT, forward('chat'));
-  conn.on(WebcastEvent.LIKE, forward('like'));
-  conn.on(WebcastEvent.GIFT, forward('gift'));
-  conn.on(WebcastEvent.FOLLOW, forward('follow'));
-  conn.on(WebcastEvent.SHARE, forward('share'));
-  conn.on(WebcastEvent.MEMBER, forward('member'));
+  conn.on(WebcastEvent.CHAT, (data) => {
+    broadcastWs('chat', data);
+    pushLog('CHAT', `@${data?.uniqueId || 'khach'}: ${data?.comment || ''}`);
+  });
+  conn.on(WebcastEvent.LIKE, (data) => {
+    liveStats.totalLikes += Number(data?.likeCount || 1);
+    broadcastWs('like', data);
+    broadcastWs('stats', { ...liveStats });
+  });
+  conn.on(WebcastEvent.GIFT, (data) => {
+    broadcastWs('gift', data);
+    if (data?.giftType !== 1 || data?.repeatEnd !== false) {
+      pushLog('QUÀ', `@${data?.uniqueId || 'khach'} tặng ${data?.giftName || 'quà'} x${data?.repeatCount || 1}`);
+    }
+  });
+  conn.on(WebcastEvent.FOLLOW, (data) => {
+    broadcastWs('follow', data);
+    pushLog('FOLLOW', `@${data?.uniqueId || 'khach'} đã follow kênh`);
+  });
+  conn.on(WebcastEvent.SHARE, (data) => {
+    broadcastWs('share', data);
+    pushLog('SHARE', `@${data?.uniqueId || 'khach'} đã chia sẻ LIVE`);
+  });
+  conn.on(WebcastEvent.MEMBER, (data) => broadcastWs('member', data));
   conn.on(WebcastEvent.STREAM_END, () => {
     tiktokState.connected = false;
     tiktokState.lastError = 'Phien LIVE da ket thuc';
     broadcastWs('system', { ...tiktokState });
+    pushLog('SYSTEM', 'Phiên LIVE đã kết thúc.');
   });
 
   try {
@@ -270,12 +353,14 @@ async function connectTikTok(rawUsername) {
     tiktokState.roomId = String(state?.roomId || '');
     tiktokState.lastError = '';
     broadcastWs('system', { ...tiktokState });
+    pushLog('LIVE', `Đã kết nối phòng @${cleanUser} (Room ID: ${tiktokState.roomId})`);
     return { ...tiktokState };
   } catch (err) {
     tiktokState.connected = false;
     tiktokState.connecting = false;
     tiktokState.lastError = err?.message || 'Khong the ket noi phong LIVE nay';
     broadcastWs('system', { ...tiktokState });
+    pushLog('LỖI', tiktokState.lastError);
     throw new Error(tiktokState.lastError);
   }
 }
@@ -318,6 +403,45 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && pathname === '/api/status') {
+    return sendJson(res, 200, {
+      tiktok: { ...tiktokState },
+      config: { ...stageConfig },
+      stats: { ...liveStats },
+      logs: recentLogs
+    });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/config') {
+    return sendJson(res, 200, { ...stageConfig });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/config') {
+    try {
+      const body = await readJsonBody(req);
+      const updated = updateStageConfig(body);
+      broadcastWs('config', { ...updated });
+      pushLog('CÀI ĐẶT', 'Đã cập nhật cấu hình sân khấu & đồng bộ màn hình 9:16');
+      return sendJson(res, 200, { ...updated });
+    } catch (err) {
+      return sendJson(res, 400, { error: err?.message || 'Invalid config' });
+    }
+  }
+
+  if (req.method === 'POST' && pathname === '/api/command') {
+    try {
+      const body = await readJsonBody(req);
+      if (!body || typeof body.action !== 'string') {
+        return sendJson(res, 400, { error: 'Missing action' });
+      }
+      broadcastWs('command', body);
+      pushLog('ĐIỀU KHIỂN', `Lệnh sân khấu: ${body.action}${body.giftKey ? ' (' + body.giftKey + ')' : ''}${body.text ? ' — "' + body.text + '"' : ''}`);
+      return sendJson(res, 200, { ok: true });
+    } catch (err) {
+      return sendJson(res, 400, { error: err?.message || 'Command failed' });
+    }
+  }
+
   if (req.method === 'GET' && pathname === '/api/tiktok/status') {
     return sendJson(res, 200, { ...tiktokState });
   }
@@ -325,7 +449,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/api/tiktok/connect') {
     try {
       const body = await readJsonBody(req);
-      const status = await connectTikTok(body.username);
+      const status = await connectTikTok(body.username, body.apiKey);
       return sendJson(res, 200, status);
     } catch (err) {
       return sendJson(res, 400, { error: err?.message || 'Connect failed', ...tiktokState });
@@ -334,11 +458,18 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && pathname === '/api/tiktok/disconnect') {
     await disconnectTikTok();
+    pushLog('SYSTEM', 'Đã ngắt kết nối TikTok LIVE.');
     return sendJson(res, 200, { ...tiktokState });
   }
 
-  // Static files
-  const relPath = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  // Static files (route /?mode=live or /?obs=1 to dedicated 9:16 stage.html)
+  const isStageRoute = pathname === '/' && (
+    reqUrl.searchParams.get('mode') === 'live' ||
+    reqUrl.searchParams.get('obs') === '1'
+  );
+  const relPath = pathname === '/'
+    ? (isStageRoute ? 'stage.html' : 'index.html')
+    : decodeURIComponent(pathname).replace(/^\/+/, '');
   const fullPath = path.resolve(__dirname, relPath);
   const safePrefix = __dirname.endsWith(path.sep) ? __dirname : __dirname + path.sep;
 
@@ -389,7 +520,31 @@ if (WebSocketServer) {
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
       wss.emit('connection', ws, req);
-      ws.send(JSON.stringify({ event: 'system', data: { ...tiktokState } }));
+      ws.send(JSON.stringify({
+        event: 'init',
+        data: {
+          tiktok: { ...tiktokState },
+          config: { ...stageConfig },
+          stats: { ...liveStats },
+          logs: recentLogs
+        }
+      }));
+      ws.on('message', (raw) => {
+        try {
+          const msg = JSON.parse(String(raw));
+          if (msg?.event === 'stage_stats' && msg.data) {
+            liveStats.playersCount = Number(msg.data.playersCount) || 0;
+            liveStats.mangoesCount = Number(msg.data.mangoesCount) || 0;
+            liveStats.top1 = String(msg.data.top1 || '');
+            broadcastWs('stats', { ...liveStats });
+          } else if (msg?.event === 'stage_like_delta') {
+            liveStats.totalLikes += Number(msg.data?.delta) || 0;
+            broadcastWs('stats', { ...liveStats });
+          }
+        } catch {
+          // Ignore malformed client WS messages
+        }
+      });
     });
   });
 }
