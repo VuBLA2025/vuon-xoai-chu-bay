@@ -176,13 +176,13 @@
       li.append(dot, userSpan, msgSpan);
       elFeed.appendChild(li);
 
-      while (elFeed.children.length > 4) {
-        const oldest = elFeed.firstElementChild;
-        if (oldest && !oldest.hasAttribute('data-closing')) {
-          removeFeedElement(oldest);
-        } else {
-          break;
-        }
+      const activeItems = [...elFeed.children].filter(
+        (el) => !el.hidden && !el.hasAttribute('data-closing') && !el.dataset.removing
+      );
+      while (activeItems.length > 4) {
+        const oldest = activeItems.shift();
+        oldest.dataset.removing = '1';
+        removeFeedElement(oldest);
       }
     }
 

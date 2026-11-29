@@ -30,6 +30,28 @@
         { dx: 0, dy: -115, r: 64, c1: '#16a34a', c2: '#86efac' },
         { dx: 0, dy: -56, r: 68, c1: '#15803d', c2: '#4ade80' }
       ];
+      this.canopyCanvas = this._buildCanopyCache();
+    }
+
+    _buildCanopyCache() {
+      const c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 240;
+      const g = c.getContext('2d');
+      g.translate(160, 190);
+      for (const b of this.canopyBlobs) {
+        const grad = g.createRadialGradient(b.dx - 12, b.dy - 14, 8, b.dx, b.dy, b.r);
+        grad.addColorStop(0, b.c2);
+        grad.addColorStop(1, b.c1);
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(b.dx, b.dy, b.r, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(20, 83, 45, 0.75)';
+        g.lineWidth = 2;
+        g.stroke();
+      }
+      return c;
     }
 
     drawScene(ctx, world) {
@@ -355,19 +377,8 @@
       ctx.translate(TREE_POS.x + world.treeShakeX, TREE_POS.y);
       ctx.rotate(world.treeShakeAngle);
 
-      // Canopy foliage layers
-      for (const b of this.canopyBlobs) {
-        const grad = ctx.createRadialGradient(b.dx - 12, b.dy - 14, 8, b.dx, b.dy, b.r);
-        grad.addColorStop(0, b.c2);
-        grad.addColorStop(1, b.c1);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(b.dx, b.dy, b.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(20, 83, 45, 0.75)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
+      // Cached canopy foliage layers
+      ctx.drawImage(this.canopyCanvas, -160, -190);
 
       // Hanging mangoes on canopy
       for (const m of world.treeMangoes) {
