@@ -133,7 +133,7 @@
     roundDuration: 180,
     maxKids: 45,
     feverWindowSec: 40,
-    voice: 'vi-VN-HoaiMyNeural',
+    voice: 'google-vi',
     voiceVolume: 0.9,
     sfxVolume: 0.65
   };

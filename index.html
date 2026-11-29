@@ -7,15 +7,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
-  <script defer src="js/config.js?v=3"></script>
-  <script defer src="js/audio.js?v=3"></script>
-  <script defer src="js/voice.js?v=3"></script>
-  <script defer src="js/particles.js?v=3"></script>
-  <script defer src="js/renderer.js?v=3"></script>
-  <script defer src="js/world.js?v=3"></script>
-  <script defer src="js/bridge.js?v=3"></script>
-  <script defer src="js/main.js?v=3"></script>
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <script defer src="js/config.js?v=4"></script>
+  <script defer src="js/audio.js?v=4"></script>
+  <script defer src="js/voice.js?v=4"></script>
+  <script defer src="js/particles.js?v=4"></script>
+  <script defer src="js/renderer.js?v=4"></script>
+  <script defer src="js/world.js?v=4"></script>
+  <script defer src="js/bridge.js?v=4"></script>
+  <script defer src="js/main.js?v=4"></script>
 </head>
 <body>
   <div class="workspace">
@@ -205,9 +205,10 @@
         <label class="select-field">
           <span>Chọn chất giọng</span>
           <select id="select-voice">
-            <option value="vi-VN-HoaiMyNeural">Nữ Hoài My (Neural AI - Vui nhộn)</option>
-            <option value="vi-VN-NamMinhNeural">Nam Minh (Neural AI - Trầm ấm)</option>
-            <option value="browser">Giọng trình duyệt (Offline Fallback)</option>
+            <option value="google-vi" selected>Chị Google Tiếng Việt (Chuẩn &amp; Siêu Mượt)</option>
+            <option value="vi-VN-HoaiMyNeural">Nữ Hoài My (Edge AI + Fallback Google)</option>
+            <option value="vi-VN-NamMinhNeural">Nam Minh (Edge AI + Fallback Google)</option>
+            <option value="browser">Giọng trình duyệt (Chỉ dùng nếu máy có tiếng Việt)</option>
           </select>
         </label>
       </section>

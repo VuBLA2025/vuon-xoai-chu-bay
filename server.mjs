@@ -42,7 +42,7 @@ const MIME = {
   '.mp3': 'audio/mpeg'
 };
 
-const ALLOWED_VOICES = new Set(['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural']);
+const ALLOWED_VOICES = new Set(['google-vi', 'vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural']);
 const ttsCache = new Map();
 const MAX_TTS_CACHE = 80;
 
@@ -113,8 +113,36 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+async function synthesizeGoogleVi(text) {
+  const clean = sanitizeTtsText(text).slice(0, 180);
+  if (!clean) throw new Error('Empty TTS text');
+
+  for (const client of ['gtx', 'tw-ob']) {
+    const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=${client}&tl=vi&q=${encodeURIComponent(clean)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Referer': 'https://translate.google.com/'
+        },
+        signal: controller.signal
+      });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 200) return buf;
+    } catch {
+      // Try next client parameter
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error('Google VI TTS unavailable');
+}
+
 async function synthesizeOnce(text, voice) {
-  const tts = new MsEdgeTTS({ connectionTimeoutMs: 8000, synthesisTimeoutMs: 12000 });
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: 4500, synthesisTimeoutMs: 6500 });
   try {
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(escapeXml(text), { rate: '+10%' });
@@ -127,7 +155,7 @@ async function synthesizeOnce(text, voice) {
         settled = true;
         audioStream.destroy();
         reject(new Error('TTS timeout'));
-      }, 10000);
+      }, 5000);
 
       audioStream.on('data', (chunk) => chunks.push(chunk));
       audioStream.on('end', () => {
@@ -165,16 +193,17 @@ async function synthesizeTtsBuffer(text, voice) {
     ttsCache.set(key, cached);
     return cached;
   }
-  if (!MsEdgeTTS || !OUTPUT_FORMAT) {
-    throw new Error('TTS module unavailable');
-  }
 
   let buffer;
-  try {
-    buffer = await synthesizeOnce(text, voice);
-  } catch {
-    // Retry once on transient Bing Edge WebSocket closure
-    buffer = await synthesizeOnce(text, voice);
+  if (voice === 'google-vi' || !MsEdgeTTS || !OUTPUT_FORMAT) {
+    buffer = await synthesizeGoogleVi(text);
+  } else {
+    try {
+      buffer = await synthesizeOnce(text, voice);
+    } catch {
+      // Reliable authentic Vietnamese fallback instead of returning 503
+      buffer = await synthesizeGoogleVi(text);
+    }
   }
 
   if (ttsCache.size >= MAX_TTS_CACHE) {
@@ -269,8 +298,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && pathname === '/api/tts') {
     const rawText = (reqUrl.searchParams.get('text') || '').replace(/[\r\n\t]+/g, ' ').trim();
     const text = rawText.slice(0, 180);
-    const reqVoice = reqUrl.searchParams.get('voice') || 'vi-VN-HoaiMyNeural';
-    const voice = ALLOWED_VOICES.has(reqVoice) ? reqVoice : 'vi-VN-HoaiMyNeural';
+    const reqVoice = reqUrl.searchParams.get('voice') || 'google-vi';
+    const voice = ALLOWED_VOICES.has(reqVoice) ? reqVoice : 'google-vi';
 
     if (!text) {
       return sendJson(res, 400, { error: 'Missing text' });

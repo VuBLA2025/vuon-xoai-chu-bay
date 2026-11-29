@@ -14,7 +14,7 @@
   class VoiceAnnouncer {
     constructor() {
       this.enabled = true;
-      this.voice = 'vi-VN-HoaiMyNeural';
+      this.voice = 'google-vi';
       this.volume = 0.9;
       this.queue = [];
       this.speaking = false;
@@ -134,7 +134,7 @@
       try {
         const url = `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(this.voice)}`;
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
+        const timeout = setTimeout(() => controller.abort(), 7000);
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timeout);
 
@@ -146,6 +146,7 @@
         this.currentUrl = objUrl;
         const audio = new Audio(objUrl);
         audio.volume = this.volume;
+        audio.playbackRate = this.voice === 'google-vi' ? 1.12 : 1.0;
         this.currentAudio = audio;
 
         await new Promise((resolve) => {
@@ -180,14 +181,21 @@
           return;
         }
 
+        const voices = synth.getVoices ? synth.getVoices() : [];
+        const viVoice = voices.find(
+          (v) => (v.lang && v.lang.toLowerCase().startsWith('vi')) || /vietnam/i.test(v.name || '')
+        );
+        // Never speak Vietnamese text with an English system voice
+        if (!viVoice) {
+          setTimeout(resolve, 1600);
+          return;
+        }
+
         const utter = new global.SpeechSynthesisUtterance(text);
         utter.lang = 'vi-VN';
         utter.rate = 1.08;
         utter.volume = this.volume;
-
-        const voices = synth.getVoices ? synth.getVoices() : [];
-        const viVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
-        if (viVoice) utter.voice = viVoice;
+        utter.voice = viVoice;
 
         let settled = false;
         const finish = () => {
